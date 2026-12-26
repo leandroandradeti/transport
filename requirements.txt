@@ -1,0 +1,8 @@
+fastapi>=0.110
+uvicorn[standard]
+sqlalchemy
+pydantic>=2.6
+openpyxl
+python-multipart
+pywin32
+python-dotenv

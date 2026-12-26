@@ -1,0 +1,2 @@
+Notes: upcoming changes needed in routes.py: implement GET /auditoria and instrument CRUD/status endpoints.
+

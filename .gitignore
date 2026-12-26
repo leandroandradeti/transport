@@ -1,0 +1,65 @@
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Python
+.venv/
+backend/.venv/
+backend/__pycache__/
+backend/app/__pycache__/
+*.pyc
+*.pyo
+
+# Database
+*.db
+
+# Generated operational data
+/logs/
+/backups/
+/backup/*.xlsx
+/model2.xlsx
+/debug_colaboradores*.json
+/backend/unlinked_records_report.json
+/backend/outlook_config.json
+/documents/*.xlsx
+/documents/itinerario*.xlsx
+/documents/ITINERÁRIOS*.xlsx
+
+# Environment
+.env
+.env.*
+!.env.example
+backend/.env
+/deploy/oci/transport.env
+
+# Secrets and key material
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# Personal data imports and exports
+*.xlsx
+*.xls
+*.xlsm
+*.ods
+*.csv
+*.tsv
+
+# Backups and logs
+*.bak
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
