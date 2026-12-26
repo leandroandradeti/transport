@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-import os
 import sys
 from pathlib import Path
 
@@ -10,7 +9,7 @@ from app.database import DATABASE_URL, engine, SessionLocal
 from app.main import Base
 from sqlalchemy import text
 
-print(f"DATABASE_URL: {DATABASE_URL}")
+print(f"Database backend: {DATABASE_URL.get_backend_name()}")
 print()
 
 try:

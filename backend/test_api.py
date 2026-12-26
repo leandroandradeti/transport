@@ -1,68 +1,52 @@
 #!/usr/bin/env python
+import os
+
 import requests
-import json
 
-BASE_URL = "http://192.168.90.20:8073/api"
+from app.config import load_env
 
-print("Testing Dashboard API Endpoints...")
-print()
+load_env()
 
-# Test 1: Try to get stats without authentication
-print("1. Testing /dashboard/stats (without auth):")
-try:
-    resp = requests.get(f"{BASE_URL}/dashboard/stats")
-    print(f"   Status: {resp.status_code}")
-    if resp.status_code == 200:
-        data = resp.json()
-        print(f"   Data: {json.dumps(data, indent=2)}")
-    else:
-        print(f"   Error: {resp.text}")
-except Exception as e:
-    print(f"   Exception: {e}")
+BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8073/api").rstrip("/")
 
-print()
 
-# Test 2: Try to get pendencias without authentication
-print("2. Testing /dashboard/pendencias (without auth):")
-try:
-    resp = requests.get(f"{BASE_URL}/dashboard/pendencias")
-    print(f"   Status: {resp.status_code}")
-    if resp.status_code == 200:
-        data = resp.json()
-        print(f"   Data: {json.dumps(data, indent=2)}")
-    else:
-        print(f"   Error: {resp.text}")
-except Exception as e:
-    print(f"   Exception: {e}")
+def main():
+    print("Testing Dashboard API Endpoints...")
 
-print()
+    for endpoint in ("dashboard/stats", "dashboard/pendencias"):
+        response = requests.get(f"{BASE_URL}/{endpoint}", timeout=5)
+        print(f"{endpoint} without auth: {response.status_code}")
+        if response.status_code == 200:
+            print(f"WARNING: {endpoint} returned data without authentication.")
 
-# Test 3: Try to login first
-print("3. Testing authentication:")
-try:
-    resp = requests.post(
+    username = os.getenv("ADMIN_USERNAME", "")
+    password = os.getenv("ADMIN_PASSWORD", "")
+    if not username and not password:
+        print("Authenticated checks skipped; configure ADMIN_USERNAME and ADMIN_PASSWORD.")
+        return
+    if not username or not password:
+        raise ValueError("Set both ADMIN_USERNAME and ADMIN_PASSWORD for authenticated checks.")
+
+    response = requests.post(
         f"{BASE_URL}/auth/login",
-        json={"username": "admin", "password": "admin"}
+        json={"username": username, "password": password},
+        timeout=5,
     )
-    print(f"   Status: {resp.status_code}")
-    if resp.status_code == 200:
-        auth_data = resp.json()
-        print(f"   Auth Data: {json.dumps(auth_data, indent=2)}")
-        token = auth_data.get("access_token")
-        
-        if token:
-            # Test 4: Try to get stats with authentication
-            print()
-            print("4. Testing /dashboard/stats (with auth):")
-            headers = {"Authorization": f"Bearer {token}"}
-            resp = requests.get(f"{BASE_URL}/dashboard/stats", headers=headers)
-            print(f"   Status: {resp.status_code}")
-            if resp.status_code == 200:
-                data = resp.json()
-                print(f"   Data: {json.dumps(data, indent=2)}")
-            else:
-                print(f"   Error: {resp.text}")
-    else:
-        print(f"   Error: {resp.text}")
-except Exception as e:
-    print(f"   Exception: {e}")
+    print(f"Authentication: {response.status_code}")
+    if response.status_code != 200:
+        return
+
+    token = response.json().get("access_token")
+    if not token:
+        raise ValueError("Authentication response did not contain an access token.")
+
+    response = requests.get(
+        f"{BASE_URL}/dashboard/stats",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5,
+    )
+    print(f"dashboard/stats with auth: {response.status_code}")
+
+
+if __name__ == "__main__":
+    main()

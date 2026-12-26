@@ -12,13 +12,7 @@ load_env()
 
 from app.database import DATABASE_URL, engine
 
-# Get the actual database URL
-print(f"DATABASE_URL from env: {DATABASE_URL}")
-print()
-
-# Get the engine URL
-print(f"Engine URL: {engine.url}")
-print()
+print(f"Database backend: {DATABASE_URL.get_backend_name()}")
 
 # Extract database path from URL
 if engine.url.drivername == "sqlite":
