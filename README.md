@@ -1,4 +1,4 @@
-# README.md — Documento principal
+# Gestão de Fretado
 
 ## Cabeçalho
 
@@ -9,8 +9,6 @@
 | Tecnologias | React, Vite, FastAPI, SQLAlchemy e SQLite |
 | Resumo documental | Visão funcional e técnica, instalação local, configuração, limitações e documentação complementar |
 | Revisão | 2026-12-26 |
-
-> **Aviso:** projeto de portfólio. Use somente dados sintéticos. Os servidores de desenvolvimento escutam em todas as interfaces de rede e não devem ser expostos publicamente.
 
 ## Parte A — Apresentação do projeto
 
@@ -31,6 +29,8 @@ O driver `psycopg` e a normalização de URLs PostgreSQL existem no código, mas
 O sistema reúne cadastros de colaboradores, itinerários e solicitações operacionais em uma aplicação web. O dashboard apresenta indicadores; a central de operações aponta para áreas funcionais; a API mantém os dados em uma base relacional. A demonstração usa dados gerados e uma simulação logística que não calcula trajetos viários reais.
 
 Não há métricas formais de resultado, pesquisa com usuários ou implantação de produção documentadas.
+
+> **Aviso:** projeto de portfólio. Use somente dados sintéticos. Os servidores de desenvolvimento escutam em todas as interfaces de rede e não devem ser expostos publicamente.
 
 ### A.3 Preview do sistema
 
