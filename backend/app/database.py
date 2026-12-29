@@ -8,7 +8,7 @@ from .config import load_env
 load_env()
 
 _base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_default_db = f"sqlite:///{os.path.join(_base_dir, 'transport_demo.db')}"
+_default_db = f"sqlite:///{os.path.join(_base_dir, 'transport.db')}"
 _database_url = os.getenv("DATABASE_URL", _default_db)
 if _database_url.startswith("postgres://"):
     _database_url = _database_url.replace("postgres://", "postgresql+psycopg://", 1)

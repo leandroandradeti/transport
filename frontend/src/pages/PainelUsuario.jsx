@@ -15,9 +15,9 @@ export default function PainelUsuario() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
           <UserCircle2 className="w-7 h-7 text-blue-600" />
-          Painel do Usuário
+          Minha conta
         </h1>
-        <p className="text-sm text-gray-500 mt-1">Área de acesso do usuário autenticado</p>
+        <p className="text-sm text-gray-500 mt-1">Informações da conta autenticada</p>
       </div>
 
       {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded">{error}</div>}

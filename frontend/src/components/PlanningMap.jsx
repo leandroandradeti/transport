@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { getStudyShiftColor } from '../utils/demoRoutes';
+import { getPlanningShiftColor } from '../utils/routePlanning';
 
-export default function StudyMap({ routes, destination }) {
+export default function PlanningMap({ routes, destination }) {
   const mapElement = useRef(null);
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export default function StudyMap({ routes, destination }) {
 
     const locations = [L.latLng(destination.latitude, destination.longitude)];
     routes.forEach((route) => {
-      const color = getStudyShiftColor(route.shift);
+      const color = getPlanningShiftColor(route.shift);
       route.stops.forEach((stop) => {
         const location = L.latLng(stop.latitude, stop.longitude);
         locations.push(location);
@@ -42,7 +42,7 @@ export default function StudyMap({ routes, destination }) {
       fillColor: '#f59e0b',
       fillOpacity: 1,
     })
-      .bindTooltip(`Destino de estudo · ${destination.name}`)
+      .bindTooltip(`Destino operacional · ${destination.name}`)
       .addTo(map);
 
     map.fitBounds(L.latLngBounds(locations), {
@@ -63,7 +63,7 @@ export default function StudyMap({ routes, destination }) {
     <div
       ref={mapElement}
       role="application"
-      aria-label="Mapa de estudo de Sorocaba com pontos fictícios"
+      aria-label="Mapa de planejamento logístico de Sorocaba"
       className="h-80 w-full rounded-lg bg-gray-100 sm:h-96"
     />
   );

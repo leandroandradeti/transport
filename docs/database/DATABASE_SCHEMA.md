@@ -2,7 +2,7 @@
 
 ## Scope and engine
 
-The application uses SQLAlchemy models in `backend/app/models.py`. The default database is the SQLite file `backend/transport_demo.db`. Connection URL normalization and a `psycopg` driver are present for PostgreSQL, but no PostgreSQL environment is configured or validated in this repository.
+The application uses SQLAlchemy models in `backend/app/models.py`. The default database is the SQLite file `backend/transport.db`. Connection URL normalization and a `psycopg` driver are present for PostgreSQL, but no PostgreSQL environment is configured or validated in this repository.
 
 This document describes the model relationships and constraints visible in the code. It is not a generated schema dump and does not define a production data-retention policy.
 
@@ -58,9 +58,9 @@ The one-to-one relationships for `DESLIGADOS` and `CANCELAMENTOS_FRETADO` are OR
 - Request priorities are `baixa`, `media`, `alta`, and `critica`.
 - `audit_log` stores before/after snapshots as serialized JSON strings.
 
-## Personal data and demo data
+## Personal data and development records
 
-The schema includes names, CPF, date of birth, phone number, home address, embarkation address, and coordinates. The repository does not define a formal classification, retention schedule, or legal basis for processing. Use synthetic data only; do not use this portfolio demo for real employee records.
+The schema includes names, CPF, date of birth, phone number, home address, embarkation address, and coordinates. The repository does not define a formal classification, retention schedule, or legal basis for processing. Use only synthetic records for development; do not present them as real employee records.
 
 The seed script creates synthetic collaborators, lines, and supporting records, and protects existing SQLite database files from overwrite.
 

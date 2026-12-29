@@ -19,7 +19,13 @@ import { AuthProvider, useAuth } from './AuthContext';
 
 function AppRoutes() {
   const { user, loading } = useAuth();
-  if (loading) return <p>Carregando...</p>;
+  if (loading) {
+    return (
+      <p role="status" aria-live="polite" className="p-6 text-sm text-gray-600">
+        Validando sessão...
+      </p>
+    );
+  }
   const role = user?.role || 'usuario';
   const isAdmin = role === 'admin';
   const isGestor = role === 'gestor';
@@ -50,7 +56,6 @@ function AppRoutes() {
         <Route path="/" element={<Layout />}>
           <Route index element={isOperacao || isGestor ? <Dashboard /> : <Navigate to="/painel-usuario" replace />} />
           <Route path="operacoes" element={isOperacao || isGestor ? <Operacoes /> : <Navigate to={defaultRoute} replace />} />
-          {/* PainelAdmin removido */}
           <Route path="painel-usuario" element={<PainelUsuario />} />
           <Route path="colaboradores" element={isOperacao ? <Colaboradores /> : <Navigate to={defaultRoute} replace />} />
           <Route path="planejamento-logistico" element={isOperacao ? <PlanejamentoLogistico /> : <Navigate to={defaultRoute} replace />} />
@@ -65,7 +70,7 @@ function AppRoutes() {
           <Route path="logs" element={<Navigate to="/relatorios-gestor" replace />} />
           <Route path="auditoria" element={<Navigate to="/relatorios-gestor" replace />} />
           {/* Auditoria removed - use Relatórios for operational history */}
-          <Route path="configuracoes" element={isOperacao ? <Configuracoes /> : <Navigate to={defaultRoute} replace />} />
+          <Route path="configuracoes" element={isAdmin ? <Configuracoes /> : <Navigate to={defaultRoute} replace />} />
           <Route path="usuarios" element={isAdmin ? <Usuarios /> : <Navigate to={defaultRoute} replace />} />
           <Route path="chamados" element={isColaborador ? <ChamadosColaborador /> : <Navigate to={defaultRoute} replace />} />
           <Route path="relatorios-gestor" element={isOperacao || isGestor || isAdmin ? <RelatoriosGestor /> : <Navigate to={defaultRoute} replace />} />

@@ -7,16 +7,12 @@ import re
 
 from .database import get_db
 from . import models, schemas
-from .auth import get_current_user, require_admin
+from .auth import get_current_user, require_admin, require_operations, require_reporting_access
 from .linking import normalize_matricula
 from .audit import make_audit_record
 
 
 router = APIRouter()
-
-
-require_admin = require_admin
-
 
 
 def _digits_only(value: str | None) -> str | None:
@@ -108,7 +104,7 @@ def _auto_create_desligado(colab: models.Colaborador, db: Session):
 # ============ DASHBOARD ============
 
 @router.get("/dashboard/stats", response_model=schemas.DashboardStats)
-def get_dashboard_stats(db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def get_dashboard_stats(db: Session = Depends(get_db), _: models.User = Depends(require_reporting_access)):
     total = db.query(func.count(models.Colaborador.id)).scalar()
     ativos = db.query(func.count(models.Colaborador.id)).filter(models.Colaborador.ativo == True).scalar()
     fretado = db.query(func.count(models.Colaborador.id)).filter(
@@ -152,7 +148,7 @@ def get_dashboard_stats(db: Session = Depends(get_db), _: models.User = Depends(
 
 
 @router.get("/dashboard/pendencias", response_model=list[schemas.PendenciaItem])
-def get_pendencias(db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def get_pendencias(db: Session = Depends(get_db), _: models.User = Depends(require_reporting_access)):
     pendencias = []
 
     # Trocas de endereço pendentes
@@ -311,7 +307,7 @@ def relatorio_gestor(
     data_inicio: Optional[date] = Query(default=None),
     data_fim: Optional[date] = Query(default=None),
     db: Session = Depends(get_db),
-    _: models.User = Depends(require_admin),
+    _: models.User = Depends(require_reporting_access),
 ):
     itens: list[schemas.RelatorioGestorItem] = []
 
@@ -524,7 +520,7 @@ def list_colaboradores(
     skip: int = 0,
     limit: int = Query(default=1000, le=10000),
     db: Session = Depends(get_db),
-    _: models.User = Depends(require_admin),
+    _: models.User = Depends(require_operations),
 ):
     q = db.query(models.Colaborador).options(
         joinedload(models.Colaborador.centro_custo_rel),
@@ -550,7 +546,7 @@ def list_colaboradores(
 
 
 @router.get("/colaboradores/{colaborador_id}", response_model=schemas.ColaboradorOut)
-def get_colaborador(colaborador_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def get_colaborador(colaborador_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     item = (
         db.query(models.Colaborador)
         .options(
@@ -568,7 +564,7 @@ def get_colaborador(colaborador_id: int, db: Session = Depends(get_db), _: model
 
 
 @router.post("/colaboradores", response_model=schemas.ColaboradorOut, status_code=201)
-def create_colaborador(data: schemas.ColaboradorCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def create_colaborador(data: schemas.ColaboradorCreate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     payload = data.model_dump()
     itinerary_fields = {
         "local_embarque": "local_embarque",
@@ -609,7 +605,7 @@ def create_colaborador(data: schemas.ColaboradorCreate, db: Session = Depends(ge
 
 
 @router.put("/colaboradores/{colaborador_id}", response_model=schemas.ColaboradorOut)
-def update_colaborador(colaborador_id: int, data: schemas.ColaboradorUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def update_colaborador(colaborador_id: int, data: schemas.ColaboradorUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.Colaborador).options(
         joinedload(models.Colaborador.itinerario).joinedload(models.Itinerario.linha),
         joinedload(models.Colaborador.turno),
@@ -732,7 +728,7 @@ def update_colaborador(colaborador_id: int, data: schemas.ColaboradorUpdate, db:
 
 @router.delete("/colaboradores/{colaborador_id}")
 
-def delete_colaborador(colaborador_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def delete_colaborador(colaborador_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.Colaborador).filter(models.Colaborador.id == colaborador_id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Colaborador não encontrado")
@@ -751,7 +747,7 @@ def list_trocas_endereco(
     status: Optional[str] = None,
     search: Optional[str] = None,
     db: Session = Depends(get_db),
-    _: models.User = Depends(require_admin),
+    _: models.User = Depends(require_operations),
 ):
     q = db.query(models.TrocaEndereco).options(joinedload(models.TrocaEndereco.colaborador))
     if status:
@@ -769,7 +765,7 @@ def list_trocas_endereco(
 
 
 @router.patch("/trocas-endereco/{id}/status")
-def update_troca_endereco_status(id: int, status: schemas.StatusEvento, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def update_troca_endereco_status(id: int, status: schemas.StatusEvento, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.TrocaEndereco).options(
         joinedload(models.TrocaEndereco.colaborador)
     ).filter(models.TrocaEndereco.id == id).first()
@@ -807,7 +803,7 @@ def update_troca_endereco_status(id: int, status: schemas.StatusEvento, db: Sess
 
 
 @router.post("/trocas-endereco", response_model=schemas.TrocaEnderecoOut, status_code=201)
-def create_troca_endereco(data: schemas.TrocaEnderecoCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def create_troca_endereco(data: schemas.TrocaEnderecoCreate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     d = data.model_dump()
     d.setdefault("status", models.StatusEvento.PENDENTE)
     d["horario_novo"] = parse_time(d.get("horario_novo"))
@@ -821,7 +817,7 @@ def create_troca_endereco(data: schemas.TrocaEnderecoCreate, db: Session = Depen
 
 
 @router.put("/trocas-endereco/{id}", response_model=schemas.TrocaEnderecoOut)
-def update_troca_endereco(id: int, data: schemas.TrocaEnderecoUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def update_troca_endereco(id: int, data: schemas.TrocaEnderecoUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.TrocaEndereco).filter(models.TrocaEndereco.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -838,7 +834,7 @@ def update_troca_endereco(id: int, data: schemas.TrocaEnderecoUpdate, db: Sessio
 
 
 @router.delete("/trocas-endereco/{id}")
-def delete_troca_endereco(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def delete_troca_endereco(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.TrocaEndereco).filter(models.TrocaEndereco.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -857,7 +853,7 @@ def list_trocas_turno(
     status: Optional[str] = None,
     search: Optional[str] = None,
     db: Session = Depends(get_db),
-    _: models.User = Depends(require_admin),
+    _: models.User = Depends(require_operations),
 ):
     q = db.query(models.TrocaTurno).options(joinedload(models.TrocaTurno.colaborador))
     if status:
@@ -874,7 +870,7 @@ def list_trocas_turno(
 
 
 @router.patch("/trocas-turno/{id}/status")
-def update_troca_turno_status(id: int, status: schemas.StatusEvento, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def update_troca_turno_status(id: int, status: schemas.StatusEvento, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.TrocaTurno).options(
         joinedload(models.TrocaTurno.colaborador)
     ).filter(models.TrocaTurno.id == id).first()
@@ -911,7 +907,7 @@ def update_troca_turno_status(id: int, status: schemas.StatusEvento, db: Session
 
 
 @router.post("/trocas-turno", response_model=schemas.TrocaTurnoOut, status_code=201)
-def create_troca_turno(data: schemas.TrocaTurnoCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def create_troca_turno(data: schemas.TrocaTurnoCreate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     d = data.model_dump()
     d.setdefault("status", models.StatusEvento.PENDENTE)
     d["horario"] = parse_time(d.get("horario"))
@@ -925,7 +921,7 @@ def create_troca_turno(data: schemas.TrocaTurnoCreate, db: Session = Depends(get
 
 
 @router.put("/trocas-turno/{id}", response_model=schemas.TrocaTurnoOut)
-def update_troca_turno(id: int, data: schemas.TrocaTurnoUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def update_troca_turno(id: int, data: schemas.TrocaTurnoUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.TrocaTurno).filter(models.TrocaTurno.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -942,7 +938,7 @@ def update_troca_turno(id: int, data: schemas.TrocaTurnoUpdate, db: Session = De
 
 
 @router.delete("/trocas-turno/{id}")
-def delete_troca_turno(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def delete_troca_turno(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.TrocaTurno).filter(models.TrocaTurno.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -956,7 +952,7 @@ def delete_troca_turno(id: int, db: Session = Depends(get_db), current_user: mod
 # ============ INCLUSÕES ============
 
 @router.get("/inclusoes", response_model=list[schemas.InclusaoOut])
-def list_inclusoes(status: Optional[str] = None, search: Optional[str] = None, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def list_inclusoes(status: Optional[str] = None, search: Optional[str] = None, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     q = db.query(models.Inclusao).options(joinedload(models.Inclusao.colaborador))
     if status:
         q = q.filter(models.Inclusao.status == status)
@@ -970,7 +966,7 @@ def list_inclusoes(status: Optional[str] = None, search: Optional[str] = None, d
 
 
 @router.patch("/inclusoes/{id}/status")
-def update_inclusao_status(id: int, status: schemas.StatusEvento, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def update_inclusao_status(id: int, status: schemas.StatusEvento, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.Inclusao).filter(models.Inclusao.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -1001,7 +997,7 @@ def update_inclusao_status(id: int, status: schemas.StatusEvento, db: Session = 
 
 
 @router.post("/inclusoes", response_model=schemas.InclusaoOut, status_code=201)
-def create_inclusao(data: schemas.InclusaoCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def create_inclusao(data: schemas.InclusaoCreate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = models.Inclusao(**data.model_dump())
     db.add(item)
     db.flush()
@@ -1012,7 +1008,7 @@ def create_inclusao(data: schemas.InclusaoCreate, db: Session = Depends(get_db),
 
 
 @router.put("/inclusoes/{id}", response_model=schemas.InclusaoOut)
-def update_inclusao(id: int, data: schemas.InclusaoUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def update_inclusao(id: int, data: schemas.InclusaoUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.Inclusao).filter(models.Inclusao.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -1027,7 +1023,7 @@ def update_inclusao(id: int, data: schemas.InclusaoUpdate, db: Session = Depends
 
 
 @router.delete("/inclusoes/{id}")
-def delete_inclusao(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def delete_inclusao(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.Inclusao).filter(models.Inclusao.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -1041,7 +1037,7 @@ def delete_inclusao(id: int, db: Session = Depends(get_db), current_user: models
 # ============ EXCLUSÕES ============
 
 @router.get("/exclusoes", response_model=list[schemas.ExclusaoOut])
-def list_exclusoes(status: Optional[str] = None, search: Optional[str] = None, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def list_exclusoes(status: Optional[str] = None, search: Optional[str] = None, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     q = db.query(models.Exclusao).options(joinedload(models.Exclusao.colaborador))
     if status:
         q = q.filter(models.Exclusao.status == status)
@@ -1055,7 +1051,7 @@ def list_exclusoes(status: Optional[str] = None, search: Optional[str] = None, d
 
 
 @router.patch("/exclusoes/{id}/status")
-def update_exclusao_status(id: int, status: schemas.StatusEvento, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def update_exclusao_status(id: int, status: schemas.StatusEvento, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.Exclusao).filter(models.Exclusao.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -1079,7 +1075,7 @@ def update_exclusao_status(id: int, status: schemas.StatusEvento, db: Session = 
 
 
 @router.post("/exclusoes", response_model=schemas.ExclusaoOut, status_code=201)
-def create_exclusao(data: schemas.ExclusaoCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def create_exclusao(data: schemas.ExclusaoCreate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     d = data.model_dump()
     d["horario"] = parse_time(d.get("horario"))
     item = models.Exclusao(**d)
@@ -1092,7 +1088,7 @@ def create_exclusao(data: schemas.ExclusaoCreate, db: Session = Depends(get_db),
 
 
 @router.put("/exclusoes/{id}", response_model=schemas.ExclusaoOut)
-def update_exclusao(id: int, data: schemas.ExclusaoUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def update_exclusao(id: int, data: schemas.ExclusaoUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.Exclusao).filter(models.Exclusao.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -1109,7 +1105,7 @@ def update_exclusao(id: int, data: schemas.ExclusaoUpdate, db: Session = Depends
 
 
 @router.delete("/exclusoes/{id}")
-def delete_exclusao(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def delete_exclusao(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.Exclusao).filter(models.Exclusao.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -1123,7 +1119,7 @@ def delete_exclusao(id: int, db: Session = Depends(get_db), current_user: models
 # ============ DESLIGADOS ============
 
 @router.get("/desligados", response_model=list[schemas.DesligadoOut])
-def list_desligados(status: Optional[schemas.StatusEvento] = None, search: Optional[str] = None, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def list_desligados(status: Optional[schemas.StatusEvento] = None, search: Optional[str] = None, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     q = db.query(models.Desligado).options(joinedload(models.Desligado.colaborador))
     if status:
         q = q.filter(models.Desligado.status == status)
@@ -1137,7 +1133,7 @@ def list_desligados(status: Optional[schemas.StatusEvento] = None, search: Optio
 
 
 @router.post("/desligados", response_model=schemas.DesligadoOut, status_code=201)
-def create_desligado(data: schemas.DesligadoCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def create_desligado(data: schemas.DesligadoCreate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = models.Desligado(**data.model_dump())
     db.add(item)
     db.flush()
@@ -1148,7 +1144,7 @@ def create_desligado(data: schemas.DesligadoCreate, db: Session = Depends(get_db
 
 
 @router.put("/desligados/{id}", response_model=schemas.DesligadoOut)
-def update_desligado(id: int, data: schemas.DesligadoUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def update_desligado(id: int, data: schemas.DesligadoUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.Desligado).filter(models.Desligado.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -1163,7 +1159,7 @@ def update_desligado(id: int, data: schemas.DesligadoUpdate, db: Session = Depen
 
 
 @router.patch("/desligados/{id}/status")
-def update_desligado_status(id: int, status: schemas.StatusEvento, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def update_desligado_status(id: int, status: schemas.StatusEvento, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.Desligado).options(joinedload(models.Desligado.colaborador)).filter(models.Desligado.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -1190,7 +1186,7 @@ def update_desligado_status(id: int, status: schemas.StatusEvento, db: Session =
 
 
 @router.delete("/desligados/{id}")
-def delete_desligado(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def delete_desligado(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.Desligado).filter(models.Desligado.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -1204,7 +1200,7 @@ def delete_desligado(id: int, db: Session = Depends(get_db), current_user: model
 # ============ CANCELAMENTOS FRETADO ============
 
 @router.get("/cancelamentos-fretado", response_model=list[schemas.CancelamentoFretadoOut])
-def list_cancelamentos_fretado(status: Optional[schemas.StatusEvento] = None, search: Optional[str] = None, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def list_cancelamentos_fretado(status: Optional[schemas.StatusEvento] = None, search: Optional[str] = None, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     q = db.query(models.CancelamentoFretado)
     if status:
         if status == schemas.StatusEvento.PENDENTE:
@@ -1224,7 +1220,7 @@ def list_cancelamentos_fretado(status: Optional[schemas.StatusEvento] = None, se
 
 
 @router.patch("/cancelamentos-fretado/{id}/status")
-def update_cancelamento_fretado_status(id: int, status: schemas.StatusEvento, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def update_cancelamento_fretado_status(id: int, status: schemas.StatusEvento, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.CancelamentoFretado).options(joinedload(models.CancelamentoFretado.colaborador)).filter(models.CancelamentoFretado.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -1247,7 +1243,7 @@ def update_cancelamento_fretado_status(id: int, status: schemas.StatusEvento, db
 
 
 @router.post("/cancelamentos-fretado", response_model=schemas.CancelamentoFretadoOut, status_code=201)
-def create_cancelamento_fretado(data: schemas.CancelamentoFretadoCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def create_cancelamento_fretado(data: schemas.CancelamentoFretadoCreate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     d = data.model_dump()
     d["horario"] = parse_time(d.get("horario"))
     item = models.CancelamentoFretado(**d)
@@ -1260,7 +1256,7 @@ def create_cancelamento_fretado(data: schemas.CancelamentoFretadoCreate, db: Ses
 
 
 @router.put("/cancelamentos-fretado/{id}", response_model=schemas.CancelamentoFretadoOut)
-def update_cancelamento_fretado(id: int, data: schemas.CancelamentoFretadoUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def update_cancelamento_fretado(id: int, data: schemas.CancelamentoFretadoUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.CancelamentoFretado).filter(models.CancelamentoFretado.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -1277,7 +1273,7 @@ def update_cancelamento_fretado(id: int, data: schemas.CancelamentoFretadoUpdate
 
 
 @router.delete("/cancelamentos-fretado/{id}")
-def delete_cancelamento_fretado(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def delete_cancelamento_fretado(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(require_operations)):
     item = db.query(models.CancelamentoFretado).filter(models.CancelamentoFretado.id == id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Registro não encontrado")
@@ -1312,12 +1308,12 @@ def create_chamado_colaborador(
 # ============ CENTROS DE CUSTO ============
 
 @router.get("/centros-custo", response_model=list[schemas.CentroCustoOut])
-def list_centros_custo(db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def list_centros_custo(db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     return db.query(models.CentroCusto).order_by(models.CentroCusto.codigo).all()
 
 
 @router.post("/centros-custo", response_model=schemas.CentroCustoOut, status_code=201)
-def create_centro_custo(data: schemas.CentroCustoBase, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def create_centro_custo(data: schemas.CentroCustoBase, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     existing = db.query(models.CentroCusto).filter(models.CentroCusto.codigo == data.codigo.strip()).first()
     if existing:
         return existing
@@ -1329,7 +1325,7 @@ def create_centro_custo(data: schemas.CentroCustoBase, db: Session = Depends(get
 
 
 @router.put("/centros-custo/{cc_id}", response_model=schemas.CentroCustoOut)
-def update_centro_custo(cc_id: int, data: schemas.CentroCustoBase, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def update_centro_custo(cc_id: int, data: schemas.CentroCustoBase, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     cc = db.query(models.CentroCusto).get(cc_id)
     if not cc:
         raise HTTPException(404, "Centro de Custo não encontrado")
@@ -1340,7 +1336,7 @@ def update_centro_custo(cc_id: int, data: schemas.CentroCustoBase, db: Session =
 
 
 @router.delete("/centros-custo/{cc_id}", status_code=204)
-def delete_centro_custo(cc_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def delete_centro_custo(cc_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     cc = db.query(models.CentroCusto).get(cc_id)
     if not cc:
         raise HTTPException(404, "Centro de Custo não encontrado")
@@ -1353,12 +1349,12 @@ def delete_centro_custo(cc_id: int, db: Session = Depends(get_db), _: models.Use
 # ============ DEPARTAMENTOS ============
 
 @router.get("/departamentos", response_model=list[schemas.DepartamentoOut])
-def list_departamentos(db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def list_departamentos(db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     return db.query(models.Departamento).order_by(models.Departamento.nome).all()
 
 
 @router.post("/departamentos", response_model=schemas.DepartamentoOut, status_code=201)
-def create_departamento(data: schemas.DepartamentoBase, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def create_departamento(data: schemas.DepartamentoBase, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     existing = db.query(models.Departamento).filter(models.Departamento.nome == data.nome.strip()).first()
     if existing:
         return existing
@@ -1370,7 +1366,7 @@ def create_departamento(data: schemas.DepartamentoBase, db: Session = Depends(ge
 
 
 @router.put("/departamentos/{dep_id}", response_model=schemas.DepartamentoOut)
-def update_departamento(dep_id: int, data: schemas.DepartamentoBase, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def update_departamento(dep_id: int, data: schemas.DepartamentoBase, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     dep = db.query(models.Departamento).get(dep_id)
     if not dep:
         raise HTTPException(404, "Departamento não encontrado")
@@ -1381,7 +1377,7 @@ def update_departamento(dep_id: int, data: schemas.DepartamentoBase, db: Session
 
 
 @router.delete("/departamentos/{dep_id}", status_code=204)
-def delete_departamento(dep_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def delete_departamento(dep_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     dep = db.query(models.Departamento).get(dep_id)
     if not dep:
         raise HTTPException(404, "Departamento não encontrado")
@@ -1394,12 +1390,12 @@ def delete_departamento(dep_id: int, db: Session = Depends(get_db), _: models.Us
 # ============ TURNOS ============
 
 @router.get("/turnos", response_model=list[schemas.TurnoOut])
-def list_turnos(db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def list_turnos(db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     return db.query(models.Turno).order_by(models.Turno.codigo).all()
 
 
 @router.post("/turnos", response_model=schemas.TurnoOut, status_code=201)
-def create_turno(data: schemas.TurnoBase, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def create_turno(data: schemas.TurnoBase, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     existing = db.query(models.Turno).filter(models.Turno.codigo == data.codigo.strip()).first()
     if existing:
         return existing
@@ -1411,7 +1407,7 @@ def create_turno(data: schemas.TurnoBase, db: Session = Depends(get_db), _: mode
 
 
 @router.put("/turnos/{turno_id}", response_model=schemas.TurnoOut)
-def update_turno(turno_id: int, data: schemas.TurnoBase, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def update_turno(turno_id: int, data: schemas.TurnoBase, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     turno = db.query(models.Turno).get(turno_id)
     if not turno:
         raise HTTPException(404, "Turno não encontrado")
@@ -1423,7 +1419,7 @@ def update_turno(turno_id: int, data: schemas.TurnoBase, db: Session = Depends(g
 
 
 @router.delete("/turnos/{turno_id}", status_code=204)
-def delete_turno(turno_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def delete_turno(turno_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     turno = db.query(models.Turno).get(turno_id)
     if not turno:
         raise HTTPException(404, "Turno não encontrado")
@@ -1436,12 +1432,12 @@ def delete_turno(turno_id: int, db: Session = Depends(get_db), _: models.User = 
 # ============ LINHAS ============
 
 @router.get("/linhas", response_model=list[schemas.LinhaOut])
-def list_linhas(db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def list_linhas(db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     return db.query(models.Linha).order_by(models.Linha.numero).all()
 
 
 @router.get("/linhas/ocupacao")
-def linhas_ocupacao(db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def linhas_ocupacao(db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     linhas = db.query(models.Linha).order_by(models.Linha.numero).all()
     result = []
     for l in linhas:
@@ -1452,13 +1448,13 @@ def linhas_ocupacao(db: Session = Depends(get_db), _: models.User = Depends(requ
         ).options(joinedload(models.Colaborador.turno))
         colaboradores = q.order_by(models.Colaborador.nome).all()
         count = len(colaboradores)
-        sample = colaboradores[:10]
-        sample_list = [{
+        preview_records = colaboradores[:10]
+        preview_list = [{
             "id": c.id,
             "nome": c.nome,
             "matricula": c.matricula,
             "turno": c.turno.codigo if c.turno else None,
-        } for c in sample]
+        } for c in preview_records]
         turno_counts = {}
         for c in colaboradores:
             turno_label = c.turno.codigo if c.turno else 'Sem turno'
@@ -1470,7 +1466,7 @@ def linhas_ocupacao(db: Session = Depends(get_db), _: models.User = Depends(requ
             "tipo": l.tipo,
             "capacidade": l.capacidade,
             "ocupacao": count,
-            "colaboradores": sample_list,
+            "colaboradores": preview_list,
             "turno_counts": [
                 {"turno": turno, "count": turno_counts[turno]}
                 for turno in sorted(turno_counts)
@@ -1480,7 +1476,7 @@ def linhas_ocupacao(db: Session = Depends(get_db), _: models.User = Depends(requ
 
 
 @router.get("/linhas/{linha_id}/colaboradores")
-def linha_colaboradores(linha_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def linha_colaboradores(linha_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     q = db.query(models.Colaborador).join(models.Itinerario, models.Colaborador.itinerario).filter(
         models.Itinerario.linha_id == linha_id,
         models.Colaborador.ativo == True,
@@ -1514,7 +1510,7 @@ def linha_colaboradores(linha_id: int, db: Session = Depends(get_db), _: models.
 
 
 @router.get("/linhas/{linha_id}", response_model=schemas.LinhaOut)
-def get_linha(linha_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def get_linha(linha_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     linha = db.query(models.Linha).get(linha_id)
     if not linha:
         raise HTTPException(404, "Linha não encontrada")
@@ -1522,7 +1518,7 @@ def get_linha(linha_id: int, db: Session = Depends(get_db), _: models.User = Dep
 
 
 @router.post("/linhas", response_model=schemas.LinhaOut, status_code=201)
-def create_linha(data: schemas.LinhaBase, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def create_linha(data: schemas.LinhaBase, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     existing = db.query(models.Linha).filter(models.Linha.numero == data.numero).first()
     if existing:
         return existing
@@ -1537,7 +1533,7 @@ def create_linha(data: schemas.LinhaBase, db: Session = Depends(get_db), _: mode
 
 
 @router.put("/linhas/{linha_id}", response_model=schemas.LinhaOut)
-def update_linha(linha_id: int, data: schemas.LinhaBase, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def update_linha(linha_id: int, data: schemas.LinhaBase, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     linha = db.query(models.Linha).get(linha_id)
     if not linha:
         raise HTTPException(404, "Linha não encontrada")
@@ -1551,7 +1547,7 @@ def update_linha(linha_id: int, data: schemas.LinhaBase, db: Session = Depends(g
 
 
 @router.delete("/linhas/{linha_id}", status_code=204)
-def delete_linha(linha_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def delete_linha(linha_id: int, db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     linha = db.query(models.Linha).get(linha_id)
     if not linha:
         raise HTTPException(404, "Linha não encontrada")
@@ -1562,7 +1558,7 @@ def delete_linha(linha_id: int, db: Session = Depends(get_db), _: models.User = 
 
 
 @router.get("/linhas/sugestoes/capacidade")
-def linhas_capacidade_sugestoes(db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def linhas_capacidade_sugestoes(db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     """Return suggested capacidade per linha based on tipo (does not apply changes)."""
     DEFAULT_CAP = {'onibus': 46, 'micro': 25, 'van': 15}
     linhas = db.query(models.Linha).all()
@@ -1584,7 +1580,7 @@ def linhas_capacidade_sugestoes(db: Session = Depends(get_db), _: models.User = 
 
 
 @router.post("/linhas/sugestoes/apply_capacidade")
-def apply_linhas_capacidade_sugestoes(db: Session = Depends(get_db), _: models.User = Depends(require_admin)):
+def apply_linhas_capacidade_sugestoes(db: Session = Depends(get_db), _: models.User = Depends(require_operations)):
     """Apply suggested capacidade defaults for linhas where tipo matches known defaults."""
     DEFAULT_CAP = {'onibus': 46, 'micro': 25, 'van': 15}
     linhas = db.query(models.Linha).all()

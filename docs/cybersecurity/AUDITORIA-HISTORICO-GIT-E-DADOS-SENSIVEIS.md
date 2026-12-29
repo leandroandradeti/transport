@@ -22,7 +22,7 @@ Uma revisão anterior deste projeto identificou possíveis dados pessoais e cred
 
 1. Se a credencial de banco mencionada na revisão anterior pertencer a um serviço real, revogue-a ou rotacione-a diretamente no serviço. A recriação do repositório não invalida uma credencial que continue ativa.
 2. Confirme no GitHub que o repositório recriado não contém os objetos antigos e verifique forks, clones e cópias sob controle da organização.
-3. Mantenha dados reais fora de fixtures/demonstrações e use uma varredura de segredos antes de commits e no CI.
+3. Mantenha dados reais fora de ambientes de desenvolvimento e use uma varredura de segredos antes de commits e no CI.
 
 ## Limitações
 

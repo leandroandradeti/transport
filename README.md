@@ -5,18 +5,18 @@
 | Campo | Informação |
 | --- | --- |
 | Projeto | Gestão de Fretado |
-| Descrição | Aplicação full-stack de demonstração para gestão de transporte fretado de colaboradores |
+| Descrição | Aplicação full-stack para gestão de transporte fretado de colaboradores |
 | Tecnologias | React, Vite, FastAPI, SQLAlchemy e SQLite |
 | Resumo documental | Visão funcional e técnica, instalação local, configuração, limitações e documentação complementar |
 | Revisão | 2026-12-26 |
 
-## Parte A — Apresentação do projeto
+## Parte A — Visão geral do produto
 
 ### A.1 Cabeçalho e tecnologias
 
 | Camada | Tecnologias verificadas |
 | --- | --- |
-| Frontend | React 18, React Router 6, Vite 6, Tailwind CSS 3, Leaflet |
+| Frontend | React 18, React Router 7, Vite 6, Tailwind CSS 3, Leaflet |
 | Backend | Python 3.11+, FastAPI, Uvicorn, Pydantic |
 | Persistência | SQLAlchemy; SQLite por padrão |
 | Planilhas | openpyxl e CSV |
@@ -26,21 +26,21 @@ O driver `psycopg` e a normalização de URLs PostgreSQL existem no código, mas
 
 ### A.2 Resumo executivo
 
-O sistema reúne cadastros de colaboradores, itinerários e solicitações operacionais em uma aplicação web. O dashboard apresenta indicadores; a central de operações aponta para áreas funcionais; a API mantém os dados em uma base relacional. A demonstração usa dados gerados e uma simulação logística que não calcula trajetos viários reais.
+O sistema reúne cadastros de colaboradores, itinerários e solicitações operacionais em uma aplicação web. O painel apresenta indicadores; a central de operações aponta para áreas funcionais; a API mantém os dados em uma base relacional. O planejamento logístico utiliza dados de referência e estimativas que não substituem cálculo viário real.
 
 Não há métricas formais de resultado, pesquisa com usuários ou implantação de produção documentadas.
 
-> **Aviso:** projeto de portfólio. Use somente dados sintéticos. Os servidores de desenvolvimento escutam em todas as interfaces de rede e não devem ser expostos publicamente.
+> **Aviso:** use dados sintéticos em ambientes de desenvolvimento. Os servidores escutam em todas as interfaces de rede e não devem ser expostos publicamente.
 
 ### A.3 Preview do sistema
 
-![Tela de planejamento logístico com pontos sintéticos](docs/assets/route-planning-demo.png)
+![Tela de planejamento logístico com pontos de referência](docs/assets/route-planning.png)
 
-O mapa usa coordenadas fictícias e tiles do OpenStreetMap. O painel indica que o destino de produção não está configurado e que o cálculo viário real está indisponível.
+O mapa usa coordenadas de referência e tiles do OpenStreetMap. O painel indica que o destino operacional final não está configurado e que o cálculo viário real está indisponível.
 
 ### A.4 Características principais
 
-- Dashboard com volume e status de solicitações e adesão ao fretado.
+- Painel de indicadores com volume e status de solicitações e adesão ao fretado.
 - Central de operações e páginas de colaboradores, planejamento, trocas e cancelamentos.
 - API para solicitações de inclusão e exclusão; não há telas frontend dedicadas para essas duas categorias.
 - Relatórios, histórico/auditoria e importação/exportação CSV/XLSX.
@@ -51,13 +51,13 @@ O mapa usa coordenadas fictícias e tiles do OpenStreetMap. O painel indica que 
 ### 1. Identificação do projeto
 
 - **Nome:** Gestão de Fretado.
-- **Tipo:** aplicação de demonstração para portfólio.
+- **Tipo:** aplicação de gestão operacional.
 - **Estado:** desenvolvimento; implantação pública não configurada.
-- **Responsável:** TBD; não identificado no repositório.
+- **Responsável:** não identificado no repositório.
 
 ### 2. Visão geral
 
-A aplicação tem uma SPA React, uma API FastAPI e uma base SQLAlchemy. Operadores podem consultar colaboradores e manter solicitações; o dashboard agrega dados de uso e status. As páginas e permissões disponíveis dependem do perfil armazenado para o usuário.
+A aplicação tem uma SPA React, uma API FastAPI e uma base SQLAlchemy. Operadores podem consultar colaboradores e manter solicitações; o painel de indicadores agrega dados de uso e status. As páginas e permissões disponíveis dependem do perfil armazenado para o usuário.
 
 ### 3. Problema que o sistema resolve
 
@@ -65,22 +65,22 @@ O projeto busca reunir registros operacionais de transporte fretado e suas solic
 
 ### 4. Escopo e público-alvo
 
-- **Em escopo:** cadastros, solicitações, indicadores, relatórios, auditoria, planilhas e estudo de rotas fictício.
-- **Público-alvo demonstrativo:** administração, operação, gestores e colaboradores, conforme os perfis declarados no código.
-- **Fora de escopo:** dados reais de pessoas, otimização viária real, integração com RH/folha e operação pública de produção.
+- **Em escopo:** cadastros, solicitações, indicadores, relatórios, auditoria, planilhas e planejamento de rotas por estimativa.
+- **Público-alvo:** administração, operação, gestores e colaboradores, conforme os perfis declarados no código.
+- **Fora de escopo:** dados reais de pessoas em desenvolvimento, otimização viária real, integração com RH/folha e operação pública de produção.
 
 ### 5. Módulos e funcionalidades
 
 | Módulo | Situação observada |
 | --- | --- |
-| Dashboard e central de operações | Implementados |
+| Painel de indicadores e central de operações | Implementados |
 | Colaboradores, turnos, linhas e departamentos | Implementados |
 | Trocas de endereço e turno | Telas frontend e endpoints implementados |
 | Inclusões | Endpoint e modelo implementados; rota frontend redireciona para colaboradores |
 | Exclusões | Endpoint e modelo implementados; rota frontend redireciona para a tela combinada de cancelamentos |
 | Relatórios e auditoria | Implementados |
 | Importação/exportação de planilhas | Implementadas para CSV/XLSX |
-| Planejamento logístico | Estudo de rotas com dados e coordenadas fictícios |
+| Planejamento logístico | Estimativa de rotas com dados e coordenadas de referência |
 | Implantação pública | Não identificada no repositório |
 
 ### 6. Tipos de solicitações ou operações
@@ -99,7 +99,7 @@ Os recursos de inclusão e exclusão existem na API; suas rotas frontend redirec
 2. O frontend envia solicitações HTTP para a API, incluindo o token bearer.
 3. O operador cadastra ou consulta um registro e pode alterar seu status.
 4. O processamento de determinadas solicitações atualiza o colaborador relacionado.
-5. O dashboard e os relatórios consultam os dados persistidos.
+5. O painel de indicadores e os relatórios consultam os dados persistidos.
 6. Importação/exportação de planilhas e backup/restauração ficam nas funções administrativas.
 
 Não foi identificado fluxo de aprovação em múltiplas etapas.
@@ -113,11 +113,11 @@ Não foi identificado fluxo de aprovação em múltiplas etapas.
 - Um colaborador tem no máximo um itinerário, reforçado por restrição de unicidade.
 - O seed é destinado a uma base nova e recusa sobrescrever um arquivo SQLite existente.
 
-As regras detalhadas estão implementadas em `backend/app/routes.py`, `backend/app/models.py` e `backend/seed_demo_database.py`.
+As regras detalhadas estão implementadas em `backend/app/routes.py`, `backend/app/models.py` e `backend/seed_database.py`.
 
 ### 9. Aprovações e responsabilidades, quando aplicável
 
-O administrador altera o status pelas ações disponíveis na tela. Não foi identificado um mecanismo separado de aprovação, delegação ou dupla validação. Os responsáveis de negócio são TBD.
+O administrador ou operador altera o status pelas ações disponíveis na tela, de acordo com o perfil autorizado. Não foi identificado um mecanismo separado de aprovação, delegação ou dupla validação. Responsáveis de negócio não estão definidos no repositório.
 
 ### 10. Status e ciclo de vida
 
@@ -125,15 +125,15 @@ Solicitações usam os estados `pendente`, `processado` e `cancelado`. As telas 
 
 ### 11. Perfis e permissões
 
-O modelo declara os perfis `admin`, `gestor`, `operacao`, `administrativo`, `usuario` e `colaborador`. A SPA controla sua navegação por perfil. Entretanto, `backend/app/main.py` monta as rotas de domínio e de dados com dependência de administrador; a navegação frontend não concede permissão na API. A matriz completa de permissões não está formalizada.
+O modelo declara os perfis `admin`, `gestor`, `operacao`, `administrativo`, `usuario` e `colaborador`. Operação e administração acessam as rotas operacionais; gestores também podem consultar indicadores e relatórios. Administração de usuários e dados permanece restrita a administradores. As rotas de chamados de colaborador estão desativadas até existir associação segura entre conta e cadastro.
 
 ### 12. Notificações e comunicações
 
-Não foram identificados envios de e-mail, SMS ou notificações push. A comunicação ocorre por mensagens da interface e mudanças de status. O dashboard atualiza periodicamente; páginas operacionais também usam polling.
+Não foram identificados envios de e-mail, SMS ou notificações push. A comunicação ocorre por mensagens da interface e mudanças de status. O painel atualiza periodicamente; páginas operacionais também usam polling.
 
 ### 13. Consultas e relatórios
 
-- Dashboard de indicadores e volume por tipo/status.
+- Painel de indicadores com volume por tipo/status.
 - Fila de pendências.
 - Relatórios operacionais e histórico/auditoria.
 - Consultas filtráveis de colaboradores e solicitações.
@@ -141,7 +141,7 @@ Não foram identificados envios de e-mail, SMS ou notificações push. A comunic
 
 ### 14. Situação atual do projeto
 
-O repositório está organizado como demonstração local. A CI valida sintaxe, três testes unitários focados no logger e o build do frontend. Não há deploy, testes E2E ou suíte automatizada para as regras de negócio.
+O repositório está organizado para operação local. A CI valida sintaxe, testes unitários e o build do frontend. Não há deploy, testes E2E ou suíte completa automatizada para todas as regras de negócio.
 
 ## Parte C — Documentação técnica
 
@@ -182,7 +182,7 @@ As versões declaradas estão em `frontend/package.json` e `backend/requirements
 
 | Caminho | Responsabilidade |
 | --- | --- |
-| `frontend/src/pages/` | Dashboard e páginas operacionais |
+| `frontend/src/pages/` | Painel de indicadores e páginas operacionais |
 | `frontend/src/components/` | Layout, formulários, tabelas e mapas compartilhados |
 | `frontend/src/api.js` | Cliente HTTP e funções de chamada da API |
 | `backend/app/main.py` | Inicialização FastAPI, CORS e registro de routers |
@@ -191,7 +191,7 @@ As versões declaradas estão em `frontend/package.json` e `backend/requirements
 | `backend/app/data_management.py` | Importação, exportação e backup/restauração |
 | `backend/app/models.py`, `schemas.py` | Modelos SQLAlchemy e contratos Pydantic |
 | `backend/app/database.py` | Engine e sessões do banco |
-| `backend/seed_demo_database.py` | Criação de dados sintéticos |
+| `backend/seed_database.py` | Criação de dados sintéticos de desenvolvimento |
 | `docs/` | Documentação complementar |
 | `.github/workflows/ci.yml` | Verificações da CI |
 
@@ -212,23 +212,23 @@ A API usa o prefixo `/api`. Exemplos representativos:
 | Área | Endpoints |
 | --- | --- |
 | Autenticação | `POST /api/auth/login`, `GET /api/auth/me` |
-| Dashboard | `GET /api/dashboard/stats`, `GET /api/dashboard/pendencias` |
+| Indicadores | `GET /api/dashboard/stats`, `GET /api/dashboard/pendencias` |
 | Colaboradores | `/api/colaboradores` |
 | Solicitações | `/api/trocas-endereco`, `/api/trocas-turno`, `/api/inclusoes`, `/api/exclusoes` |
 | Cancelamentos | `/api/cancelamentos-fretado` |
 | Dados | `/api/data/import/*`, `/api/data/export/*`, `/api/data/database/*` |
 
-Rotas de domínio e dados exigem administrador. O contrato OpenAPI pode ser consultado em `/docs` com a API em execução; a [referência da API](docs/api/API_REFERENCE.md) resume os grupos e as permissões.
+Rotas operacionais exigem perfil autorizado; rotas de gestão de dados exigem administrador. O contrato OpenAPI pode ser consultado em `/docs` com a API em execução; a [referência da API](docs/api/API_REFERENCE.md) resume os grupos e as permissões.
 
 ### 21. Banco de dados
 
-O padrão é `backend/transport_demo.db`, um arquivo SQLite. Entidades principais incluem `users`, `colaboradores`, `itinerarios`, `linhas`, `turnos`, `departamentos`, `centros_custo`, `trocas_endereco`, `trocas_turno`, `inclusoes`, `exclusoes`, `desligados`, `cancelamentos_fretado` e `audit_log`.
+O padrão é `backend/transport.db`, um arquivo SQLite. Entidades principais incluem `users`, `colaboradores`, `itinerarios`, `linhas`, `turnos`, `departamentos`, `centros_custo`, `trocas_endereco`, `trocas_turno`, `inclusoes`, `exclusoes`, `desligados`, `cancelamentos_fretado` e `audit_log`.
 
-O seed cria 541 colaboradores sintéticos, seis linhas fictícias e dados de apoio. O seed recusa arquivo SQLite existente e tabelas que já contenham dados. Backups de arquivo são suportados somente para SQLite; o diretório de saída é `backups/` na raiz do repositório. Consulte o [modelo de dados](docs/database/DATABASE_SCHEMA.md) para entidades, relações e migrações.
+O seed cria 541 colaboradores sintéticos, seis linhas operacionais de referência e dados de apoio, apenas para ambientes de desenvolvimento; ele recusa execução com `APP_ENV=production`, arquivo SQLite existente e tabelas que já contenham dados. Backups de arquivo são suportados somente para SQLite; o diretório de saída é `backups/` na raiz do repositório. Consulte o [modelo de dados](docs/database/DATABASE_SCHEMA.md) para entidades, relações e migrações.
 
 ### 22. Segurança
 
-- O projeto é somente para demonstração local; não há configuração de produção/HTTPS.
+- O projeto está configurado para operação local; não há configuração de produção/HTTPS.
 - Senhas são armazenadas como hashes PBKDF2-HMAC-SHA256 com salt.
 - Tokens têm assinatura HMAC-SHA256 e chave aleatória em memória do processo.
 - A chave muda ao reiniciar a API; tokens existentes deixam de funcionar.
@@ -242,7 +242,7 @@ Veja [docs/security/SECURITY.md](docs/security/SECURITY.md).
 
 ### 23. Autenticação e autorização
 
-`POST /api/auth/login` verifica o usuário e a senha; o frontend guarda o token bearer em `localStorage`. A API valida assinatura, validade, usuário ativo e permissões. Login fica no router de autenticação; routers de domínio e dados são protegidos por `require_admin`. Perfis frontend e permissões backend não estão totalmente alinhados.
+`POST /api/auth/login` verifica o usuário e a senha; o frontend guarda o token bearer em `localStorage` e valida a sessão na API ao iniciar. A API valida assinatura, validade, usuário ativo e permissões. Administração de usuários e rotas de dados exigem administrador; as rotas operacionais e de relatórios têm permissões por perfil.
 
 ### 24. Variáveis de ambiente
 
@@ -254,11 +254,12 @@ O loader lê `.env` na raiz e depois `backend/.env`, sem sobrescrever variáveis
 | `AUTO_CREATE_SCHEMA` | Criação de schema/migrações; padrão habilitado para SQLite |
 | `CORS_ALLOWED_ORIGINS` | Lista de origens permitidas separadas por vírgula |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Cria/sincroniza o administrador quando ambos estão definidos |
+| `AUTH_TOKEN_SECRET` | Chave privada de assinatura dos tokens; mínimo de 32 bytes e obrigatória com `APP_ENV=production` |
 | `PORT` | Porta da API; padrão `8073` |
 | `VITE_API_BASE_URL` | URL base de API no frontend; padrão `/api` |
-| `APP_ENV` | O seed aplica validação adicional de senha quando configurado como produção |
+| `APP_ENV` | Com o valor `production`, exige chave estável de token e validações adicionais do seed |
 
-`APP_SECRET_KEY` e `AUTH_TOKEN_EXPIRE_HOURS` não são necessários pela implementação atual: a chave de token é gerada no processo e a validade é fixa em 12 horas.
+Em desenvolvimento local sem `AUTH_TOKEN_SECRET`, uma chave efêmera é criada e sessões expiram após reiniciar a API. Em produção, configure a chave via gerenciador de segredos e mantenha o mesmo valor entre processos.
 
 ### 25. Dependências e ferramentas
 
@@ -282,7 +283,7 @@ O backend grava uma linha JSON por requisição HTTP em `logs/application.jsonl`
 
 ### 28. Testes e qualidade
 
-O workflow `.github/workflows/ci.yml` executa `python -m compileall app`, `python -m unittest discover -s tests`, importa `app.main:app`, roda `npm ci` e `npm run build`. Os três testes unitários cobrem o middleware de logs, a exclusão de conteúdo sensível do registro e a gravação JSONL. Não há testes de domínio, cobertura, lint, type-check ou testes de navegador configurados. Os scripts de diagnóstico avulsos não fazem parte da CI. Veja [CI/CD](docs/devops/CI_CD.md) e a [estratégia de testes](docs/testing/TESTING_STRATEGY.md).
+O workflow `.github/workflows/ci.yml` executa `python -m compileall app`, `python -m unittest discover -s tests`, importa `app.main:app`, roda `npm ci` e `npm run build`. Os testes unitários cobrem configuração de autenticação e middleware de logs. Não há testes de domínio abrangentes, cobertura, lint, type-check ou testes de navegador configurados. Os scripts de diagnóstico avulsos não fazem parte da CI. Veja [CI/CD](docs/devops/CI_CD.md) e a [estratégia de testes](docs/testing/TESTING_STRATEGY.md).
 
 ### 29. Engenharia e decisões técnicas
 
@@ -313,8 +314,8 @@ if (-not (Test-Path .\.env)) {
 Em um banco novo, após configurar credenciais locais:
 
 ```powershell
-if (-not (Test-Path .\backend\transport_demo.db)) {
-    python .\backend\seed_demo_database.py
+if (-not (Test-Path .\backend\transport.db)) {
+    python .\backend\seed_database.py
 }
 ```
 
@@ -377,7 +378,7 @@ Para parar cada servidor, use `Ctrl+C` no terminal correspondente. Reinicie a AP
 ### 36. Guia de utilização
 
 1. Autentique-se.
-2. Use o dashboard para consultar indicadores e a central de operações para acessar módulos.
+2. Use o painel de indicadores para acompanhar solicitações e a central de operações para acessar módulos.
 3. Use as telas de troca de endereço/turno para registrar e acompanhar solicitações.
 4. Use `/cancelamentos` para exclusões, desligamentos e cancelamentos.
 5. Use `/colaboradores` para cadastros e consulte `/docs` para recursos API, inclusive inclusão.
@@ -405,7 +406,7 @@ A topologia configurada é local: Vite em `0.0.0.0:5173`, API em `0.0.0.0:8073` 
 | Requisição falhou | Consulte o evento correspondente em `logs/application.jsonl` pelo `X-Request-ID` | O log não inclui corpo nem query string; reproduza com dados sintéticos |
 | Frontend não acessa API | Backend parado, porta indisponível ou CORS | Verifique terminal/porta e `CORS_ALLOWED_ORIGINS` |
 | Seed recusa iniciar | Banco SQLite já existe | Preserve-o; não apague para reseed |
-| Dashboard vazio | Base ativa sem solicitações ou URL de banco diferente | Confira `DATABASE_URL` e a base selecionada |
+| Painel sem indicadores | Base ativa sem solicitações ou URL de banco diferente | Confira `DATABASE_URL` e a base selecionada |
 | Backup não disponível | Engine não é SQLite | Use backup do provedor do banco |
 | Dados de itinerário mudam ao iniciar | Migração SQLite remove duplicatas | Pare alterações, verifique backup e `AUTO_CREATE_SCHEMA` |
 
@@ -413,7 +414,7 @@ A topologia configurada é local: Vite em `0.0.0.0:5173`, API em `0.0.0.0:8073` 
 
 **O mapa calcula rotas reais?** Não. Usa pontos gerados e estimativas; não consulta tráfego nem navegação viária.
 
-**Posso usar dados reais de colaboradores?** Não. O demo não é apropriado para dados pessoais.
+**Posso usar dados reais de colaboradores?** Use apenas em um ambiente autorizado e configurado com controles de privacidade; o banco de desenvolvimento não deve receber dados pessoais reais.
 
 **Por que preciso entrar novamente após reiniciar a API?** A chave que assina tokens é gerada em memória a cada processo.
 
@@ -436,7 +437,7 @@ As seguintes melhorias são propostas, não funcionalidades implementadas:
 
 ### 42. Roadmap e evolução
 
-Não foi identificado roadmap aprovado, cronograma ou responsável por priorização. Estado e próximos passos: TBD.
+Não foram identificados roadmap aprovado, cronograma ou responsável por priorização.
 
 ### 43. Versionamento
 
@@ -444,7 +445,7 @@ O pacote frontend declara versão `1.0.0` e a aplicação FastAPI declara `1.0.0
 
 ### 44. Changelog
 
-Não foi identificado changelog dedicado no inventário atual. Consulte o histórico Git para alterações; mudanças futuras de release devem ser registradas em formato a definir.
+Não foi identificado changelog dedicado no inventário atual. Consulte o histórico Git para alterações; mudanças de release devem registrar data e escopo.
 
 ### 45. Contribuição
 
@@ -456,7 +457,7 @@ Licença não identificada nos arquivos analisados. O uso/distribuição permane
 
 ### 47. Responsáveis e contatos
 
-Responsável pelo produto e contato técnico: TBD; não identificados no repositório.
+Responsável pelo produto e contato técnico não estão identificados no repositório.
 
 ### 48. Documentação complementar e referências
 

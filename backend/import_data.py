@@ -21,7 +21,7 @@ from app.models import (
 
 XLSX_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "planila-template.xlsx",
+    "planilha-operacional.xlsx",
 )
 
 

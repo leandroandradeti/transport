@@ -180,7 +180,7 @@ export default function Dashboard() {
 
   if (!stats && loading) {
     return (
-      <div className="flex h-64 items-center justify-center" aria-label="Carregando indicadores">
+      <div className="flex h-64 items-center justify-center" role="status" aria-live="polite" aria-label="Carregando indicadores">
         <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-blue-600" />
       </div>
     );
@@ -188,8 +188,8 @@ export default function Dashboard() {
 
   if (!stats) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-800">
-        <h1 className="font-semibold">Não foi possível carregar o dashboard</h1>
+      <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-800">
+        <h1 className="font-semibold">Não foi possível carregar os indicadores</h1>
         <p className="mt-1 text-sm">{error || 'Tente novamente em instantes.'}</p>
         <button
           type="button"
@@ -206,7 +206,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard"
+        title="Painel de indicadores"
         subtitle="Indicadores gerais do transporte fretado e dos fluxos de solicitação."
       >
         <button

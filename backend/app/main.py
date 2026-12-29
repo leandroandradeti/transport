@@ -8,7 +8,7 @@ from sqlalchemy import text, func
 from .database import engine, Base, SessionLocal
 from .routes import router
 from .data_management import router as data_router
-from .auth import ensure_default_admin, router as auth_router, require_admin
+from .auth import ensure_default_admin, get_current_user, router as auth_router, require_admin
 from .config import get_env
 from .logging_config import RequestLoggingMiddleware, configure_application_logger
 
@@ -156,10 +156,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         )
 
 
-app = FastAPI(title="Sistema de Gestão de Fretado", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Gestão de Fretado", version="1.0.0", lifespan=lifespan)
 
 _default_origins = (
-    "http://localhost:5173,http://127.0.0.1:5173,http://192.168.90.20:5173"
+    "http://localhost:5173,http://127.0.0.1:5173"
 )
 _allowed_origins = [
     origin.strip()
@@ -177,12 +177,12 @@ app.add_middleware(RequestLoggingMiddleware, logger=application_logger)
 
 from .auth import require_admin
 
-# Permite apenas login sem autenticação, todo o resto exige admin
+# All application routes require a valid session; route-level dependencies enforce role access.
 app.include_router(auth_router, prefix="/api")
-app.include_router(router, prefix="/api", dependencies=[Depends(require_admin)])
+app.include_router(router, prefix="/api", dependencies=[Depends(get_current_user)])
 app.include_router(data_router, prefix="/api", dependencies=[Depends(require_admin)])
 
 
 @app.get("/")
 def root():
-    return {"message": "Sistema de Gestão de Fretado - API"}
+    return {"message": "Gestão de Fretado - API"}

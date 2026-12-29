@@ -1,12 +1,12 @@
-export const STUDY_DESTINATION = {
+export const PLANNING_DESTINATION = {
   name: 'Parque das Águas do Abaeté, Sorocaba',
   latitude: -23.4701745,
   longitude: -47.447245,
 };
 
-export const STUDY_VEHICLE_CAPACITY = 46;
+export const PLANNING_VEHICLE_CAPACITY = 46;
 
-const STUDY_SHIFT_COLORS = {
+const PLANNING_SHIFT_COLORS = {
   '1ºT': '#2563eb',
   '2º': '#7c3aed',
   '2ºTA': '#ea580c',
@@ -20,8 +20,8 @@ const SIMULATED_ROAD_FACTOR = 1.3;
 const SIMULATED_SPEED_KMH = 25;
 const SIMULATED_STOP_MINUTES = 1.5;
 
-export function getStudyShiftColor(shift) {
-  return STUDY_SHIFT_COLORS[shift] || '#475569';
+export function getPlanningShiftColor(shift) {
+  return PLANNING_SHIFT_COLORS[shift] || '#475569';
 }
 
 function createRandom(seed) {
@@ -67,9 +67,9 @@ function createSyntheticPassenger(index, shift, zones, random) {
   const angle = random() * Math.PI * 2;
   const radiusKm = Math.sqrt(random()) * 0.65;
   return {
-    id: `study-${index}`,
-    registration: `SIM-${String(index).padStart(4, '0')}`,
-    name: `Passageiro simulado ${String(index).padStart(4, '0')}`,
+    id: `reference-${index}`,
+    registration: `REF-${String(index).padStart(4, '0')}`,
+    name: `Passageiro de referência ${String(index).padStart(4, '0')}`,
     shift,
     neighborhood: zone.name,
     latitude: zone.latitude + (radiusKm * Math.cos(angle)) / 111.32,
@@ -99,9 +99,9 @@ function orderStops(stops, destination) {
   return ordered;
 }
 
-export function generateStudyRoutes(shiftCodes, seed = Date.now()) {
+export function generatePlanningRoutes(shiftCodes, seed = Date.now()) {
   const random = createRandom(seed);
-  const zones = createSyntheticZones(STUDY_DESTINATION, random);
+  const zones = createSyntheticZones(PLANNING_DESTINATION, random);
   const shifts = new Map();
 
   shiftCodes.forEach((code) => {
@@ -127,9 +127,9 @@ export function generateStudyRoutes(shiftCodes, seed = Date.now()) {
   const routes = [];
   for (const [shift, shiftPassengers] of byShift) {
     const bearing = (passenger) => {
-      const latitudeDelta = passenger.latitude - STUDY_DESTINATION.latitude;
-      const longitudeDelta = (passenger.longitude - STUDY_DESTINATION.longitude)
-        * Math.cos(STUDY_DESTINATION.latitude * Math.PI / 180);
+      const latitudeDelta = passenger.latitude - PLANNING_DESTINATION.latitude;
+      const longitudeDelta = (passenger.longitude - PLANNING_DESTINATION.longitude)
+        * Math.cos(PLANNING_DESTINATION.latitude * Math.PI / 180);
       return (Math.atan2(longitudeDelta, latitudeDelta) + Math.PI * 2) % (Math.PI * 2);
     };
     const angularOrder = [...shiftPassengers].sort((first, second) => bearing(first) - bearing(second));
@@ -148,17 +148,17 @@ export function generateStudyRoutes(shiftCodes, seed = Date.now()) {
       ...angularOrder.slice(0, largestGapIndex),
     ];
 
-    for (let start = 0; start < spatialOrder.length; start += STUDY_VEHICLE_CAPACITY) {
-      const stops = orderStops(spatialOrder.slice(start, start + STUDY_VEHICLE_CAPACITY), STUDY_DESTINATION);
+    for (let start = 0; start < spatialOrder.length; start += PLANNING_VEHICLE_CAPACITY) {
+      const stops = orderStops(spatialOrder.slice(start, start + PLANNING_VEHICLE_CAPACITY), PLANNING_DESTINATION);
       const directDistanceKm = stops.reduce((total, stop, index) => (
         index === 0 ? total : total + distanceKm(stop, stops[index - 1])
-      ), 0) + distanceKm(stops[stops.length - 1], STUDY_DESTINATION);
+      ), 0) + distanceKm(stops[stops.length - 1], PLANNING_DESTINATION);
       const routeNumber = routes.length + 1;
       routes.push({
-        id: `study-route-${routeNumber}`,
-        name: `Linha simulada ${String(routeNumber).padStart(2, '0')}`,
+        id: `planning-route-${routeNumber}`,
+        name: `Linha calculada ${String(routeNumber).padStart(2, '0')}`,
         shift,
-        capacity: STUDY_VEHICLE_CAPACITY,
+        capacity: PLANNING_VEHICLE_CAPACITY,
         stops: stops.map((stop, index) => ({ ...stop, sequence: index + 1 })),
         neighborhoods: [...new Set(stops.map((stop) => stop.neighborhood))].sort(),
         estimatedDistanceKm: directDistanceKm * SIMULATED_ROAD_FACTOR,

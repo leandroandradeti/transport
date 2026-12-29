@@ -1,22 +1,22 @@
 # Project Overview
 
 - **Project:** Gestão de Fretado
-- **Owner:** TBD
-- **Status:** Development / portfolio demonstration
+- **Owner:** Not assigned in this repository
+- **Status:** Development / local operation
 - **Last updated:** 2026-12-26
 
 ## 1. Executive summary
 
-Gestão de Fretado is a web application that demonstrates how employee shuttle records and operational requests can be managed through one interface. It includes an employee and itinerary registry, request workflows, dashboards, reports, spreadsheet data management, and a synthetic route-planning study.
+Gestão de Fretado is a web application for managing employee shuttle records and operational requests through one interface. It includes an employee and itinerary registry, request workflows, an indicators panel, reports, spreadsheet data management, and route-planning estimates.
 
-The project is explicitly a portfolio demonstration backed by generated data. It is not documented or configured as a production service.
+The repository provides a local operational application. A public production deployment is not configured.
 
 ## 2. Objectives and success measures
 
 | Objective | Measure | Target | Owner |
 | --- | --- | --- | --- |
-| Demonstrate the shuttle-operation workflows | The local UI and API expose the documented operational areas | No formal target is defined in the repository | TBD |
-| Keep demo data separate from real people | Seeded records and route coordinates are generated | No real employee data is permitted in the demo | TBD |
+| Operate the shuttle-management workflows | The local UI and API expose the documented operational areas | No formal target is defined in the repository | Not assigned |
+| Keep development records separate from real people | Seeded records and route coordinates are generated | No real employee data is permitted in the development database | Not assigned |
 
 No formal product KPIs, acceptance thresholds, or accountable owners are recorded in the repository.
 
@@ -26,10 +26,10 @@ No formal product KPIs, acceptance thresholds, or accountable owners are recorde
 
 - Employee, department, cost-center, shift, line, and itinerary records.
 - Address-change, shift-change, inclusion, exclusion, and shuttle-cancellation data.
-- Dashboard indicators, reports, and audit history.
+- Indicators panel, reports, and audit history.
 - CSV/XLSX import and export for the original workbook structure.
 - SQLite database backup and restore.
-- A route-study interface using generated coordinates and estimated routes.
+- A route-planning interface using reference coordinates and estimated routes.
 
 ### Out of scope
 
@@ -45,16 +45,16 @@ The following roles are defined in the application. Their business ownership is 
 
 | Application role | Implemented access surface | Ownership |
 | --- | --- | --- |
-| Administrator | Dashboard, operational pages, configuration, and user administration | TBD |
-| Operations / administrative user | Operational navigation and employee/request pages in the frontend | TBD |
-| Manager | Dashboard, operations hub, and reports in the frontend | TBD |
-| Collaborator | User panel and personal requests in the frontend | TBD |
+| Administrator | Indicators panel, operational pages, configuration, and user administration | Not assigned |
+| Operations / administrative user | Operational navigation and employee/request pages in the frontend | Not assigned |
+| Manager | Indicators panel, operations hub, and reports in the frontend | Not assigned |
+| Collaborator | User panel; request submission is not enabled | Not assigned |
 
-Backend domain and data-management routers are currently mounted with an administrator dependency. Frontend navigation for other roles should not be treated as proof that those roles can call the corresponding APIs; see the [architecture limitations](../architecture/ARCHITECTURE.md#11-risks-and-limitations).
+Operations users can use the operational APIs; managers can access the indicators panel and reports; user management and data management remain administrator-only. Collaborator request endpoints are disabled pending a secure account-to-employee association; see the [architecture limitations](../architecture/ARCHITECTURE.md#11-risks-and-limitations).
 
 ## 5. Constraints and assumptions
 
-- The documented local database is SQLite at `backend/transport_demo.db`.
+- The documented local database is SQLite at `backend/transport.db`.
 - The seed is intended for an empty database and refuses to overwrite an existing SQLite database.
 - Local services bind to all network interfaces by default; use them only on a trusted network.
 - Map tiles and address-map views involve third-party providers.
@@ -67,11 +67,11 @@ Backend domain and data-management routers are currently mounted with an adminis
 
 - React frontend and its API client.
 - FastAPI backend and SQLAlchemy models.
-- SQLite demo database and seed script.
+- SQLite application database and seed script.
 
 ### External services used by the browser
 
-- OpenStreetMap tile server for the Leaflet study map.
+- OpenStreetMap tile server for the Leaflet route-planning map.
 - Google Maps links and embedded map views for selected locations.
 
 These are browser-side map integrations, not backend geocoding or routing APIs.
@@ -80,11 +80,11 @@ These are browser-side map integrations, not backend geocoding or routing APIs.
 
 | Risk | Likelihood | Impact | Mitigation | Owner |
 | --- | --- | --- | --- | --- |
-| Demo service is exposed beyond a trusted local network | Medium | High | Do not publish the development servers; restrict network access before any deployment | TBD |
-| Real addresses are sent to a map provider when map views are opened | Medium | High | Use synthetic records only; review provider behavior before using any non-demo data | TBD |
-| API restart invalidates existing bearer tokens | Certain on restart | Low | Sign in again after restarting the API | TBD |
-| Startup schema migration changes existing SQLite data | Low / environment-dependent | High | Back up the database and review `AUTO_CREATE_SCHEMA` before starting against valuable data | TBD |
-| Automated domain and browser-test coverage is absent | High | Medium | Add focused automated tests before relying on the application beyond the portfolio demo | TBD |
+| Development service is exposed beyond a trusted local network | Medium | High | Do not publish the development servers; restrict network access before any deployment | Not assigned |
+| Real addresses are sent to a map provider when map views are opened | Medium | High | Use synthetic records only; review provider behavior before using real employee data | Not assigned |
+| API restart invalidates bearer tokens when using an ephemeral local key | Certain on restart | Low | Configure `AUTH_TOKEN_SECRET` for stable sessions | Not assigned |
+| Startup schema migration changes existing SQLite data | Low / environment-dependent | High | Back up the database and review `AUTO_CREATE_SCHEMA` before starting against valuable data | Not assigned |
+| Automated domain and browser-test coverage is absent | High | Medium | Add focused automated tests before relying on the application outside local development | Not assigned |
 
 ## 8. References
 

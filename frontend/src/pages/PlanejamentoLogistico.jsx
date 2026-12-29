@@ -5,13 +5,13 @@ import { formatDate, usePolling } from '../hooks';
 import { PageHeader } from '../components/UI';
 import { getNeighborhoodFromAddress } from '../utils/address';
 import {
-  getStudyShiftColor,
-  generateStudyRoutes,
-  STUDY_DESTINATION,
-  STUDY_VEHICLE_CAPACITY,
-} from '../utils/demoRoutes';
+  getPlanningShiftColor,
+  generatePlanningRoutes,
+  PLANNING_DESTINATION,
+  PLANNING_VEHICLE_CAPACITY,
+} from '../utils/routePlanning';
 
-const StudyMap = lazy(() => import('../components/StudyMap'));
+const PlanningMap = lazy(() => import('../components/PlanningMap'));
 
 const PAGE_SIZE = 25;
 
@@ -69,9 +69,9 @@ export default function PlanejamentoLogistico() {
   const [bairro, setBairro] = useState('');
   const [linha, setLinha] = useState('');
   const [locationStatus, setLocationStatus] = useState('');
-  const [studyRoutes, setStudyRoutes] = useState(null);
-  const [expandedStudyRoute, setExpandedStudyRoute] = useState(null);
-  const [showAllStudyStops, setShowAllStudyStops] = useState(false);
+  const [planningRoutes, setPlanningRoutes] = useState(null);
+  const [expandedPlanningRoute, setExpandedPlanningRoute] = useState(null);
+  const [showAllPlanningStops, setShowAllPlanningStops] = useState(false);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(null);
   const [sort, setSort] = useState({ key: 'nome', direction: 'asc' });
   const [page, setPage] = useState(1);
@@ -140,11 +140,11 @@ export default function PlanejamentoLogistico() {
   const assignedCount = employees.filter((employee) => employee.itinerario?.linha_id).length;
   const unassignedCount = eligibleCount - assignedCount;
   const selectedEmployee = employees.find((employee) => employee.id === selectedEmployeeId);
-  const studyPassengerCount = studyRoutes?.reduce((total, route) => total + route.stops.length, 0) || 0;
-  const studyDistanceKm = studyRoutes?.reduce((total, route) => total + route.estimatedDistanceKm, 0) || 0;
-  const studyRouteGroups = useMemo(() => {
+  const planningPassengerCount = planningRoutes?.reduce((total, route) => total + route.stops.length, 0) || 0;
+  const planningDistanceKm = planningRoutes?.reduce((total, route) => total + route.estimatedDistanceKm, 0) || 0;
+  const planningRouteGroups = useMemo(() => {
     const groups = new Map();
-    studyRoutes?.forEach((route) => {
+    planningRoutes?.forEach((route) => {
       if (!groups.has(route.shift)) groups.set(route.shift, []);
       groups.get(route.shift).push(route);
     });
@@ -153,19 +153,19 @@ export default function PlanejamentoLogistico() {
       routes,
       passengerCount: routes.reduce((total, route) => total + route.stops.length, 0),
     }));
-  }, [studyRoutes]);
+  }, [planningRoutes]);
 
-  const createStudyRoutes = () => {
-    setStudyRoutes(generateStudyRoutes(
+  const createPlanningRoutes = () => {
+    setPlanningRoutes(generatePlanningRoutes(
       employees.map((employee) => employee.turno?.codigo || 'Sem turno'),
     ));
-    setExpandedStudyRoute(null);
-    setShowAllStudyStops(false);
+    setExpandedPlanningRoute(null);
+    setShowAllPlanningStops(false);
   };
 
-  const toggleStudyRoute = (routeId) => {
-    setExpandedStudyRoute((current) => current === routeId ? null : routeId);
-    setShowAllStudyStops(false);
+  const togglePlanningRoute = (routeId) => {
+    setExpandedPlanningRoute((current) => current === routeId ? null : routeId);
+    setShowAllPlanningStops(false);
   };
 
   useEffect(() => {
@@ -236,21 +236,21 @@ export default function PlanejamentoLogistico() {
           <div>
             <h2 className="font-semibold text-amber-900">Simulação de rotas (modo de estudo)</h2>
             <p className="mt-1 text-sm text-amber-800">
-              Esta prévia usa passageiros e endereços inventados. Considera apenas a quantidade de colaboradores e
+              Esta prévia usa registros técnicos de passageiros e endereços de referência. Considera apenas a quantidade de colaboradores e
               seus turnos; não altera as linhas reais e não serve como rota de viagem.
             </p>
             <button
               type="button"
-              onClick={createStudyRoutes}
+              onClick={createPlanningRoutes}
               disabled={loading || eligibleCount === 0}
               className="mt-3 rounded-md bg-amber-200 px-4 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {studyRoutes ? 'Gerar nova simulação' : 'Gerar linhas fictícias'}
+              {planningRoutes ? 'Atualizar cenário técnico' : 'Calcular linhas de referência'}
             </button>
             <details className="mt-3 text-xs text-amber-900">
               <summary className="cursor-pointer font-medium">Como esta simulação funciona?</summary>
               <p className="mt-2 max-w-3xl leading-relaxed">
-                O destino de referência é {STUDY_DESTINATION.name} (
+                O destino de referência é {PLANNING_DESTINATION.name} (
                 <a
                   href="https://www.openstreetmap.org/way/48448685"
                   target="_blank"
@@ -259,8 +259,8 @@ export default function PlanejamentoLogistico() {
                 >
                   OpenStreetMap
                 </a>
-                ). Para o estudo, cada linha aceita até {STUDY_VEHICLE_CAPACITY} passageiros fictícios. Distância e duração
-                são aproximações feitas com pontos inventados; não usam ruas, trânsito ou um serviço de navegação.
+                ). Para este cenário técnico, cada linha aceita até {PLANNING_VEHICLE_CAPACITY} registros de referência. Distância e duração
+                são aproximações feitas com coordenadas de referência; não usam ruas, trânsito ou um serviço de navegação.
                 Para planejar viagens reais, ainda é necessário confirmar o destino da empresa, as coordenadas de embarque
                 e configurar um provedor de mapas e rotas.
               </p>
@@ -269,48 +269,48 @@ export default function PlanejamentoLogistico() {
         </div>
       </section>
 
-      {studyRoutes && (
+      {planningRoutes && (
         <section className="mb-5 rounded-lg border border-violet-200 bg-white p-4 sm:p-5">
           <div className="mb-4">
             <span className="inline-flex rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-800">
-              RESULTADO FICTÍCIO
+              CENÁRIO TÉCNICO
             </span>
             <h2 className="mt-2 text-lg font-semibold text-gray-900">Resumo da simulação</h2>
             <p className="mt-1 text-sm text-gray-600">
-              Os valores abaixo são exemplos de estudo, não previsões de viagem.
+              Os valores abaixo são estimativas técnicas, não previsões operacionais confirmadas.
             </p>
           </div>
 
           <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-              <p className="text-sm text-gray-600">Passageiros fictícios</p>
-              <p className="mt-1 text-2xl font-semibold text-gray-900">{studyPassengerCount}</p>
+              <p className="text-sm text-gray-600">Passageiros de referência</p>
+              <p className="mt-1 text-2xl font-semibold text-gray-900">{planningPassengerCount}</p>
             </div>
             <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-              <p className="text-sm text-gray-600">Linhas de estudo</p>
-              <p className="mt-1 text-2xl font-semibold text-gray-900">{studyRoutes.length}</p>
+              <p className="text-sm text-gray-600">Linhas calculadas</p>
+              <p className="mt-1 text-2xl font-semibold text-gray-900">{planningRoutes.length}</p>
             </div>
             <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-              <p className="text-sm text-gray-600">Distância fictícia somada</p>
-              <p className="mt-1 text-2xl font-semibold text-gray-900">{studyDistanceKm.toFixed(1)} km</p>
+              <p className="text-sm text-gray-600">Distância estimada total</p>
+              <p className="mt-1 text-2xl font-semibold text-gray-900">{planningDistanceKm.toFixed(1)} km</p>
             </div>
           </div>
 
           <div className="space-y-6">
-            {studyRouteGroups.map((group) => (
+            {planningRouteGroups.map((group) => (
               <section key={group.shift} aria-label={`Linhas do turno ${group.shift}`}>
                 <div className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 border-b border-gray-200 pb-2">
                   <h3 className="font-semibold text-gray-900">Turno {group.shift}</h3>
                   <span className="text-sm text-gray-500">
                     {group.routes.length} {group.routes.length === 1 ? 'linha' : 'linhas'} · {group.passengerCount}{' '}
-                    {group.passengerCount === 1 ? 'passageiro fictício' : 'passageiros fictícios'}
+                    {group.passengerCount === 1 ? 'passageiro de referência' : 'passageiros de referência'}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                   {group.routes.map((route) => {
-                    const isExpanded = expandedStudyRoute === route.id;
-                    const visibleStops = showAllStudyStops ? route.stops : route.stops.slice(0, 6);
+                    const isExpanded = expandedPlanningRoute === route.id;
+                    const visibleStops = showAllPlanningStops ? route.stops : route.stops.slice(0, 6);
                     const occupancyPercent = Math.min((route.stops.length / route.capacity) * 100, 100);
 
                     return (
@@ -321,7 +321,7 @@ export default function PlanejamentoLogistico() {
                             <p className="mt-0.5 text-xs text-gray-500">Turno {route.shift}</p>
                           </div>
                           <span className="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-600">
-                            {route.neighborhoods.length} {route.neighborhoods.length === 1 ? 'setor fictício' : 'setores fictícios'}
+                            {route.neighborhoods.length} {route.neighborhoods.length === 1 ? 'setor de referência' : 'setores de referência'}
                           </span>
                         </div>
 
@@ -334,7 +334,7 @@ export default function PlanejamentoLogistico() {
                           </div>
                           <div
                             role="progressbar"
-                            aria-label={`Ocupação fictícia da ${route.name}`}
+                            aria-label={`Ocupação estimada da ${route.name}`}
                             aria-valuemin={0}
                             aria-valuemax={route.capacity}
                             aria-valuenow={route.stops.length}
@@ -360,7 +360,7 @@ export default function PlanejamentoLogistico() {
 
                         <button
                           type="button"
-                          onClick={() => toggleStudyRoute(route.id)}
+                          onClick={() => togglePlanningRoute(route.id)}
                           aria-expanded={isExpanded}
                           className="mt-4 flex w-full items-center justify-between rounded-md border border-violet-200 px-3 py-2 text-left text-sm font-medium text-violet-800 hover:bg-violet-50"
                         >
@@ -372,7 +372,7 @@ export default function PlanejamentoLogistico() {
 
                         {isExpanded && (
                           <div className="mt-4 border-t border-gray-100 pt-4">
-                            <h5 className="text-sm font-medium text-gray-800">Setores fictícios</h5>
+                            <h5 className="text-sm font-medium text-gray-800">Setores de referência</h5>
                             <div className="mt-2 flex flex-wrap gap-1.5">
                               {route.neighborhoods.map((neighborhood) => (
                                 <span key={neighborhood} className="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-700">
@@ -381,7 +381,7 @@ export default function PlanejamentoLogistico() {
                               ))}
                             </div>
 
-                            <h5 className="mt-4 text-sm font-medium text-gray-800">Sequência fictícia de paradas</h5>
+                            <h5 className="mt-4 text-sm font-medium text-gray-800">Sequência calculada de paradas</h5>
                             <ol className="mt-2 max-h-64 divide-y divide-gray-100 overflow-y-auto rounded-md border border-gray-200 bg-gray-50 px-3">
                               {visibleStops.map((stop) => (
                                 <li key={stop.id} className="flex items-start gap-3 py-2 text-sm">
@@ -398,16 +398,16 @@ export default function PlanejamentoLogistico() {
                             {route.stops.length > 6 && (
                               <button
                                 type="button"
-                                onClick={() => setShowAllStudyStops((visible) => !visible)}
+                                onClick={() => setShowAllPlanningStops((visible) => !visible)}
                                 className="mt-2 text-sm font-medium text-violet-800 hover:underline"
                               >
-                                {showAllStudyStops
+                                {showAllPlanningStops
                                   ? 'Mostrar menos paradas'
                                   : `Ver todas as ${route.stops.length} paradas`}
                               </button>
                             )}
                             <p className="mt-3 text-xs leading-relaxed text-gray-500">
-                              Esta ordem usa pontos inventados e não representa um trajeto real.
+                              Esta sequência usa dados de referência e não representa um trajeto viário confirmado.
                             </p>
                           </div>
                         )}
@@ -473,19 +473,19 @@ export default function PlanejamentoLogistico() {
           <div className="mb-3 flex items-center gap-2">
             <MapPin className="h-5 w-5 text-blue-600" />
             <h2 className="font-semibold text-gray-800">
-              {studyRoutes ? 'Mapa da simulação' : 'Mapa operacional'}
+              {planningRoutes ? 'Mapa do cenário técnico' : 'Mapa operacional'}
             </h2>
           </div>
-          {studyRoutes ? (
+          {planningRoutes ? (
             <div>
               <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium text-gray-800">
-                    {studyPassengerCount} pontos fictícios — um por passageiro da simulação
+                    {planningPassengerCount} pontos de referência — um por passageiro do cenário técnico
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-gray-500">
-                    Arraste para mover o mapa e use o zoom para explorar. Os pontos não representam casas reais.
-                    Nenhum nome ou endereço residencial é enviado ao mapa.
+                    Arraste para mover o mapa e use o zoom para explorar. Os pontos são registros técnicos de referência.
+                    Nenhum endereço residencial real é enviado ao mapa.
                   </p>
                 </div>
                 <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">
@@ -493,26 +493,26 @@ export default function PlanejamentoLogistico() {
                 </span>
               </div>
               <Suspense fallback={<div className="flex h-80 items-center justify-center rounded-lg bg-gray-100 text-sm text-gray-500 sm:h-96">Carregando mapa de estudo...</div>}>
-                <StudyMap routes={studyRoutes} destination={STUDY_DESTINATION} />
+                <PlanningMap routes={planningRoutes} destination={PLANNING_DESTINATION} />
               </Suspense>
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-gray-600">
-                {studyRouteGroups.map((group) => (
+                {planningRouteGroups.map((group) => (
                   <span key={group.shift} className="inline-flex items-center gap-1.5">
                     <span
                       aria-hidden="true"
                       className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: getStudyShiftColor(group.shift) }}
+                      style={{ backgroundColor: getPlanningShiftColor(group.shift) }}
                     />
                     Turno {group.shift}
                   </span>
                 ))}
                 <span className="inline-flex items-center gap-1.5">
                   <span aria-hidden="true" className="h-3 w-3 rounded-full border-2 border-amber-900 bg-amber-500" />
-                  Destino de estudo
+                  Destino operacional
                 </span>
               </div>
               <p className="mt-2 text-xs text-gray-500">
-                Mapa-base: © OpenStreetMap contributors. Os marcadores fictícios são desenhados somente nesta tela.
+                Mapa-base: © OpenStreetMap contributors. Os marcadores de referência são desenhados somente nesta tela.
               </p>
             </div>
           ) : (
@@ -536,7 +536,7 @@ export default function PlanejamentoLogistico() {
                 <div className="max-w-lg">
                   <p className="font-medium text-gray-700">Selecione um endereço na tabela para visualizá-lo.</p>
                   <p className="mt-1 text-sm text-gray-500">
-                    No modo de estudo, o mapa mostra pontos fictícios. Um mapa operacional com marcadores reais exige coordenadas e um provedor configurado.
+                    No cenário técnico, o mapa mostra pontos de referência. Para operação real, configure coordenadas validadas e um provedor de mapas.
                   </p>
                 </div>
               )}

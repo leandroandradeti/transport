@@ -20,7 +20,7 @@ PASSENGERS_BY_SHIFT = {
     "3ºT": 68,
     "ADM": 76,
 }
-DEMO_COLLABORATOR_COUNT = 541
+SEED_COLLABORATOR_COUNT = 541
 BUS_PASSENGER_COUNT = sum(PASSENGERS_BY_SHIFT.values())
 LINE_COUNT = 6
 LINE_CAPACITY = 100
@@ -125,7 +125,10 @@ def _synthetic_address(
     return address, street, number, neighborhood, latitude, longitude
 
 
-def seed_demo_database() -> None:
+def seed_database() -> None:
+    if os.getenv("APP_ENV", "").strip().lower() == "production":
+        raise RuntimeError("Synthetic development records cannot be seeded in production.")
+
     if engine.dialect.name == "sqlite" and engine.url.database:
         database_path = Path(engine.url.database)
         if database_path.exists():
@@ -140,12 +143,6 @@ def seed_demo_database() -> None:
     ):
         raise ValueError(
             "Set an ADMIN_PASSWORD with at least 12 characters before seeding a hosted database."
-        )
-    if os.getenv("APP_ENV") == "production" and (
-        not admin_password or len(admin_password) < 12
-    ):
-        raise ValueError(
-            "Set an ADMIN_PASSWORD with at least 12 characters before seeding a production database."
         )
     if not admin_username or not admin_password:
         raise ValueError("ADMIN_USERNAME and ADMIN_PASSWORD must not be empty.")
@@ -167,7 +164,7 @@ def seed_demo_database() -> None:
 
         departments = [models.Departamento(nome=name) for name in DEPARTMENTS]
         cost_centers = [
-            models.CentroCusto(codigo=f"DEMO-CC-{number:03d}")
+            models.CentroCusto(codigo=f"DEV-CC-{number:03d}")
             for number in range(1, 26)
         ]
         shifts = {
@@ -180,8 +177,8 @@ def seed_demo_database() -> None:
         lines = [
             models.Linha(
                 numero=number,
-                descricao=f"Linha fictícia {number:02d}",
-                tipo="Demonstração",
+                descricao=f"Linha operacional {number:02d}",
+                tipo="Operacional",
                 capacidade=LINE_CAPACITY,
             )
             for number in range(1, LINE_COUNT + 1)
@@ -189,13 +186,13 @@ def seed_demo_database() -> None:
         db.add_all([*departments, *cost_centers, *shifts.values(), *lines])
         db.flush()
 
-        demo_admin = models.User(
+        seed_admin = models.User(
             username=admin_username,
             password_hash=_hash_password(admin_password),
             role=models.UserRole.ADMIN,
             is_active=True,
         )
-        db.add(demo_admin)
+        db.add(seed_admin)
 
         passenger_shifts = [
             shift
@@ -205,7 +202,7 @@ def seed_demo_database() -> None:
         rng.shuffle(passenger_shifts)
         existing_names: set[str] = set()
 
-        for index in range(1, DEMO_COLLABORATOR_COUNT + 1):
+        for index in range(1, SEED_COLLABORATOR_COUNT + 1):
             uses_bus = index <= BUS_PASSENGER_COUNT
             shift_code = passenger_shifts[index - 1] if uses_bus else None
             city = rng.choice(("Sorocaba", "Votorantim"))
@@ -220,9 +217,9 @@ def seed_demo_database() -> None:
             ) = _synthetic_address(city, rng)
 
             collaborator = models.Colaborador(
-                matricula=f"DEMO-{index:04d}",
+                matricula=f"DEV-{index:04d}",
                 nome=name,
-                centro_custo=f"DEMO-CC-{((index - 1) % len(cost_centers)) + 1:03d}",
+                centro_custo=f"DEV-CC-{((index - 1) % len(cost_centers)) + 1:03d}",
                 centro_custo_rel=cost_centers[(index - 1) % len(cost_centers)],
                 departamento=departments[(index - 1) % len(departments)],
                 turno=shifts[shift_code] if shift_code else None,
@@ -262,23 +259,23 @@ def seed_demo_database() -> None:
                         local_embarque_estado="SP",
                         latitude=board_latitude,
                         longitude=board_longitude,
-                        referencia="Endereço e coordenadas sintéticos para demonstração.",
+                        referencia="Registro sintético de desenvolvimento.",
                     )
                 )
 
         db.commit()
 
     print(
-        f"Demo database created: {DEMO_COLLABORATOR_COUNT} synthetic collaborators, "
-        f"{BUS_PASSENGER_COUNT} use the bus, {LINE_COUNT} fictional lines, "
+        f"Database seeded: {SEED_COLLABORATOR_COUNT} synthetic collaborators, "
+        f"{BUS_PASSENGER_COUNT} use the bus, {LINE_COUNT} synthetic reference lines, "
         f"and {len(PASSENGERS_BY_SHIFT)} shifts."
     )
     print("All request and history tables are empty. No imported personal data was copied.")
     if engine.dialect.name == "sqlite":
-        print(f"Demo login user: {admin_username}. Database: {engine.url.database}")
+        print(f"Seeded login user: {admin_username}. Database: {engine.url.database}")
     else:
-        print(f"Demo login user: {admin_username}. Database dialect: {engine.dialect.name}")
+        print(f"Seeded login user: {admin_username}. Database dialect: {engine.dialect.name}")
 
 
 if __name__ == "__main__":
-    seed_demo_database()
+    seed_database()

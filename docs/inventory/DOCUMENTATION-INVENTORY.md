@@ -28,12 +28,12 @@
 | [Environment example](../../.env.example) | Configuration | Variable names and local defaults; values are not copied into documentation |
 | [Route/model implementation](../../backend/app/routes.py), [models](../../backend/app/models.py), [data-management routes](../../backend/app/data_management.py) | Source evidence | Authoritative implementation evidence for business rules, API, and data model |
 | [Request logging](../../backend/app/logging_config.py), [logging tests](../../backend/tests/test_logging_config.py) | Source / tests | Request metadata logging and regression coverage |
-| [Route-planning screenshot](../assets/route-planning-demo.png) | Project asset | Preview linked near the top of the root README |
+| [Route-planning screenshot](../assets/route-planning.png) | Project asset | Preview linked near the top of the root README |
 
 The recursive Markdown scan found the 13 Markdown files listed above, excluding Git internals, the Python virtual environment, and dependency-generated directories. `documents/database.txt` is inventoried separately because it is a non-Markdown project reference.
 
-## Reference-template mapping
+## Documentation structure
 
-The locally available reference at `C:\Users\lowsesh\Desktop\markdown` was inspected. All 12 category indexes, all five example READMEs, and all eight prompts were reviewed. Representative templates were read for project, architecture, development, testing, cybersecurity, DevOps, database, API, AI, operations, UX/UI, and governance.
+The documentation inventory covers project, architecture, development, testing, cybersecurity, DevOps, database, API, operations, UX/UI, and governance.
 
 Applicable categories informed the documents above. No AI, standalone deployment, SLO, incident, or formal governance policy document was created: corresponding implementation, ownership, or deployment evidence was not found. The repository's existing English supporting documents were retained; the main README follows the Portuguese section structure requested by the project guide.

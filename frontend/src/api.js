@@ -266,10 +266,6 @@ export const api = {
   clearTable: (table) => fetchJSON(`/data/clear/${table}`, { method: 'DELETE' }),
   clearAllTables: () => fetchJSON('/data/clear-all', { method: 'DELETE' }),
 
-  // Colaborador - Chamados
-  getColaboradorChamados: () => fetchJSON('/colaborador/chamados'),
-  createColaboradorChamado: (data) => fetchJSON('/colaborador/chamados', { method: 'POST', body: JSON.stringify(data) }),
-
   // Auditoria
   getAuditoria: (params = {}) => {
     const qs = new URLSearchParams(params).toString();

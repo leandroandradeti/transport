@@ -19,8 +19,24 @@ from .database import SessionLocal, get_db
 router = APIRouter(prefix="/auth", tags=["auth"])
 security = HTTPBearer(auto_error=False)
 log = logging.getLogger("auth")
-_TOKEN_SIGNING_KEY = secrets.token_bytes(32)
 _TOKEN_TTL_SECONDS = 12 * 60 * 60
+
+
+def _load_token_signing_key(secret: str, app_env: str) -> bytes:
+    if secret:
+        if len(secret.encode("utf-8")) < 32:
+            raise RuntimeError("AUTH_TOKEN_SECRET must contain at least 32 bytes.")
+        return secret.encode("utf-8")
+    if app_env.strip().lower() == "production":
+        raise RuntimeError("AUTH_TOKEN_SECRET is required when APP_ENV=production.")
+    log.warning("AUTH_TOKEN_SECRET is unset; using an ephemeral key for local operation.")
+    return secrets.token_bytes(32)
+
+
+_TOKEN_SIGNING_KEY = _load_token_signing_key(
+    get_env("AUTH_TOKEN_SECRET", ""),
+    get_env("APP_ENV", ""),
+)
 
 
 def _hash_password(password: str, salt: str | None = None) -> str:
@@ -171,6 +187,31 @@ def get_current_user(
 def require_admin(current_user: models.User = Depends(get_current_user)):
     if current_user.role != models.UserRole.ADMIN:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acesso restrito ao admin")
+    return current_user
+
+
+def require_operations(current_user: models.User = Depends(get_current_user)):
+    allowed_roles = {
+        models.UserRole.ADMIN,
+        models.UserRole.OPERACAO,
+        models.UserRole.ADMINISTRATIVO,
+        models.UserRole.USUARIO,
+    }
+    if current_user.role not in allowed_roles:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acesso restrito à equipe de operações")
+    return current_user
+
+
+def require_reporting_access(current_user: models.User = Depends(get_current_user)):
+    allowed_roles = {
+        models.UserRole.ADMIN,
+        models.UserRole.GESTOR,
+        models.UserRole.OPERACAO,
+        models.UserRole.ADMINISTRATIVO,
+        models.UserRole.USUARIO,
+    }
+    if current_user.role not in allowed_roles:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acesso restrito à equipe de gestão")
     return current_user
 
 

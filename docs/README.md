@@ -23,7 +23,7 @@ This documentation describes the repository's current implementation. It is base
 
 - FastAPI OpenAPI interface: `http://localhost:8073/docs` after starting the API.
 - CI workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
-- Local configuration template: [`.env.example`](../.env.example).
+- Local configuration example: [`.env.example`](../.env.example).
 
 ## Documentation boundaries
 

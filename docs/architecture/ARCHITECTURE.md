@@ -11,7 +11,7 @@ flowchart LR
     User[Administrator or application user] --> Browser[React SPA in browser]
     Browser -->|/api requests in development| Vite[Vite development server]
     Vite -->|HTTP proxy to port 8073| API[FastAPI application]
-    API --> DB[(SQLite demo database)]
+    API --> DB[(SQLite application database)]
     Browser -->|Map tiles| OSM[OpenStreetMap]
     Browser -->|Selected-location map embeds or links| Google[Google Maps]
 ```
@@ -20,24 +20,24 @@ The browser communicates with the API through `/api`. During local development, 
 
 ## 3. Architecture drivers
 
-- Support a portfolio demonstration that can be run locally with separate frontend and backend processes.
+- Support local operation with separate frontend and backend processes.
 - Keep operational records and request workflows in a single relational data store.
 - Reuse the original CSV/XLSX workbook structure for import and export.
-- Avoid real-world geocoding or routing in the demo route study.
+- Avoid presenting estimated route coordinates as confirmed real-world routing.
 - Keep the current topology simple; no container or cloud deployment configuration is present.
 
 ## 4. High-level design
 
 | Component | Responsibility | Evidence |
 | --- | --- | --- |
-| React SPA | Pages, role-aware navigation, request forms, dashboard, and API client | `frontend/src/App.jsx`, `frontend/src/components/Layout.jsx`, `frontend/src/api.js` |
+| React SPA | Pages, role-aware navigation, request forms, indicators panel, and API client | `frontend/src/App.jsx`, `frontend/src/components/Layout.jsx`, `frontend/src/api.js` |
 | Vite | Frontend development server and `/api` proxy | `frontend/vite.config.js` |
 | FastAPI application | Application startup, CORS, router registration, and OpenAPI interface | `backend/app/main.py` |
 | Authentication router | Login, user identity, password hashing, and bearer-token validation | `backend/app/auth.py` |
 | Domain router | Employee, itinerary, request, reporting, and catalog endpoints | `backend/app/routes.py` |
 | Data-management router | Spreadsheet import/export and SQLite backup/restore endpoints | `backend/app/data_management.py` |
 | SQLAlchemy models and session | Relational mapping and database sessions | `backend/app/models.py`, `backend/app/database.py` |
-| Demo seed | Deterministic synthetic records for an empty database | `backend/seed_demo_database.py` |
+| Development seed | Deterministic synthetic records for an empty database | `backend/seed_database.py` |
 
 ### Request and persistence flow
 
@@ -77,7 +77,7 @@ The frontend stores the token and user record in browser `localStorage`. A `401`
 
 | Layer | Technology | Version / constraint | Evidence |
 | --- | --- | --- | --- |
-| Frontend | React, React Router, Vite, Tailwind CSS, Leaflet | React `^18.3.1`; React Router `^6.28.0`; Vite `^6.0.1` | `frontend/package.json` |
+| Frontend | React, React Router, Vite, Tailwind CSS, Leaflet | React `^18.3.1`; React Router `^7.18.8`; Vite `^6.0.1` | `frontend/package.json` |
 | Backend | Python, FastAPI, Uvicorn, Pydantic | Python 3.11 in CI; Python 3.11+ in project setup | `backend/requirements.txt`, `.github/workflows/ci.yml` |
 | Persistence | SQLAlchemy and SQLite | SQLite is the default local engine | `backend/app/database.py` |
 | Optional database driver | psycopg | Installed; PostgreSQL deployment is not configured or validated | `backend/requirements.txt`, `backend/app/database.py` |
@@ -98,7 +98,7 @@ The API owns application data. The principal records are:
 
 Requests use `pendente`, `processado`, or `cancelado` statuses. Processing address and shift requests may update the associated collaborator or itinerary. Processing an inclusion or exclusion may change whether the associated collaborator uses the shuttle.
 
-The default SQLite file is `backend/transport_demo.db`. The database module also normalizes PostgreSQL connection URLs, but the repository has no active hosted database configuration.
+The default SQLite file is `backend/transport.db`. The database module also normalizes PostgreSQL connection URLs, but the repository has no active hosted database configuration.
 
 ### API surface
 
@@ -107,7 +107,7 @@ The API is mounted under `/api`. Key endpoint groups include:
 | Area | Representative endpoints |
 | --- | --- |
 | Authentication | `POST /api/auth/login`, `GET /api/auth/me` |
-| Dashboard | `GET /api/dashboard/stats`, `GET /api/dashboard/pendencias` |
+| Indicators | `GET /api/dashboard/stats`, `GET /api/dashboard/pendencias` |
 | Collaborators | `/api/colaboradores` |
 | Address and shift requests | `/api/trocas-endereco`, `/api/trocas-turno` |
 | Inclusion and exclusion requests | `/api/inclusoes`, `/api/exclusoes` |
@@ -119,7 +119,7 @@ The generated OpenAPI UI is available at `/docs` when the API is running.
 
 - Leaflet requests map tiles from OpenStreetMap.
 - Collaborator and planning views can open or embed Google Maps using a selected address or coordinate.
-- The route-study calculation uses generated points locally; it does not call a road-routing or traffic service.
+- The route-planning calculation uses reference points locally; it does not call a road-routing or traffic service.
 - No backend HR, payroll, or geocoding integration is configured.
 
 ## 7. Security architecture
@@ -127,7 +127,7 @@ The generated OpenAPI UI is available at `/docs` when the API is running.
 - Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes.
 - Login returns a custom HMAC-SHA256-signed bearer token; the signing key is randomly generated in process memory.
 - Tokens have a fixed 12-hour lifetime. Restarting the API generates a new key and invalidates previously issued tokens.
-- The authentication router is mounted separately. Domain and data-management routers are mounted with `require_admin`; frontend role-specific routes do not replace API authorization.
+- The authentication router is mounted separately. Operational routes enforce operations roles; indicators/reporting routes also allow managers. Audit, data-management, and user-administration routes remain administrator-only. Frontend navigation does not replace API authorization.
 - `.env` is loaded from the repository root and then `backend/.env`, without overriding variables already present in the process environment.
 - The frontend and API development entry points bind to `0.0.0.0`. They are not configured as public production services.
 - Map providers receive browser requests. Opening address-based map views can send a location query to Google Maps.
@@ -142,13 +142,13 @@ The configured topology is local development:
 | --- | --- | --- |
 | Vite frontend | `0.0.0.0:5173` | Proxies `/api` to `http://127.0.0.1:8073` |
 | FastAPI backend | `0.0.0.0:8073` by default | `PORT` can override the port |
-| Database | SQLite file | Default path is `backend/transport_demo.db` |
+| Database | SQLite file | Default path is `backend/transport.db` |
 
 No production deployment target, container configuration, or deployment workflow is present in the current repository. The CI workflow is not a deployment pipeline.
 
 ## 9. Quality attributes and constraints
 
-- **Simplicity:** one API process and one default SQLite file support local demonstration.
+- **Simplicity:** one API process and one default SQLite file support local operation.
 - **Maintainability:** frontend pages and backend routers are separated by area, but there is no formal package-level architecture enforcement.
 - **Availability and scalability:** no high-availability topology, horizontal scaling, or production capacity target is configured.
 - **Observability:** HTTP request metadata and lifecycle events are written to a rotating JSONL file under `logs/`; Uvicorn logs remain in process output. No metrics, tracing, or centralized logging configuration is present.
@@ -156,11 +156,11 @@ No production deployment target, container configuration, or deployment workflow
 
 ## 10. Decisions and trade-offs
 
-No ADRs are recorded. SQLite, local Vite proxying, process-memory token signing, and the generated route study are observed implementation details, not separately documented or approved architecture decisions.
+No ADRs are recorded. SQLite, local Vite proxying, process-memory token signing, and the reference-based route planning are observed implementation details, not separately documented or approved architecture decisions.
 
 ## 11. Risks and limitations
 
-- Frontend routes expose several application roles, while the domain and data-management API routers currently require an administrator. The role model should be reconciled before relying on non-admin access.
+- The collaborator request API is currently disabled and returns `403`; the collaborator request screen must not be used until its identity-to-employee mapping and authorization are implemented.
 - The process-memory token key causes all sessions to expire after an API restart and is unsuitable for a multi-worker or persistent-session deployment.
 - Development servers listen on all interfaces; network access must be restricted.
 - Map views can disclose selected locations to third-party providers.

@@ -11,7 +11,7 @@
 | Varredura do repositório | Concluída | Busca recursiva de Markdown e leitura dos documentos existentes; `.git`, `.venv` e dependências geradas foram excluídos |
 | Inventário Markdown | Concluído | [DOCUMENTATION-INVENTORY.md](./DOCUMENTATION-INVENTORY.md) lista 13 arquivos Markdown e o texto de referência não-Markdown |
 | Análise dos documentos | Concluída | Os oito Markdown presentes na primeira varredura foram lidos; documentos complementares existentes foram conferidos contra a implementação |
-| Análise dos templates | Concluída, com escopo registrado | README de referência, 12 índices de categoria, cinco exemplos, oito prompts e templates representativos foram inspecionados |
+| Revisão da estrutura documental | Concluída, com escopo registrado | Os documentos técnicos, operacionais e de governança foram revisados |
 | Documentação complementar | Concluída | Referências de API, banco e CI criadas; índice e arquitetura atualizados; demais documentos relevantes preservados |
 | Validação de links | Concluída | Links Markdown locais conferidos contra arquivos existentes |
 | Validação técnica | Concluída | Seções, caminhos, variáveis, rotas representativas, modelos, comandos e ressalvas foram comparados com o código/configuração |
@@ -21,8 +21,7 @@
 - Markdown na primeira varredura: [README.md](../../README.md) e os sete documentos então existentes em `docs/`.
 - Markdown após a organização: 13 arquivos, listados em [DOCUMENTATION-INVENTORY.md](./DOCUMENTATION-INVENTORY.md).
 - Referência textual adicional: [documents/database.txt](../../documents/database.txt).
-- Evidências técnicas: `.github/workflows/ci.yml`, `.env.example`, manifests frontend/backend, `backend/app/`, `backend/seed_demo_database.py`, `frontend/src/` e `frontend/vite.config.js`.
-- Templates externos: `C:\Users\lowsesh\Desktop\markdown`, fora do repositório; estrutura e arquivos consultados estão descritos no inventário.
+- Evidências técnicas: `.github/workflows/ci.yml`, `.env.example`, manifests frontend/backend, `backend/app/`, `backend/seed_database.py`, `frontend/src/` e `frontend/vite.config.js`.
 
 ## Arquivos atualizados
 
@@ -48,23 +47,22 @@
 ## Conflitos e ressalvas
 
 1. O guia de referência usa “Sistema RH” como nome genérico; o repositório e a aplicação identificam-se como Gestão de Fretado. Foi mantido o nome real.
-2. O frontend mostra navegação por vários perfis, mas routers de domínio e de gerenciamento de dados exigem administrador no backend. A divergência foi documentada; nenhuma permissão foi alterada.
+2. A divergência entre navegação por perfil e autorização na API foi corrigida com dependências de operações, relatórios e administração. A configuração de dados continua restrita a administradores; o fluxo de chamados de colaborador continua desativado.
 3. O antigo `documents/database.txt` não incluía todos os cabeçalhos reconhecidos pelo importador. Foi atualizado com base no dicionário `ORIGINAL_HEADERS`; o código permanece a fonte de verdade.
 4. O README principal segue os títulos em português do guia fornecido; documentos complementares preexistentes permanecem em inglês. Não foi feita tradução geral.
-5. Não há implantação, estratégia de release, licença, responsáveis, roadmap aprovado, política de retenção ou política formal de contribuição identificados. Esses itens permanecem explicitamente TBD/não documentados.
-6. A referência de templates está fora do repositório e só é localmente disponível neste ambiente; nenhum template externo foi copiado para o projeto.
+5. Não há implantação, estratégia de release, licença, responsáveis, roadmap aprovado, política de retenção ou política formal de contribuição identificados.
 
 ## Evidências utilizadas
 
-- Código: `backend/app/main.py`, `auth.py`, `config.py`, `database.py`, `models.py`, `routes.py`, `data_management.py` e `backend/seed_demo_database.py`.
+- Código: `backend/app/main.py`, `auth.py`, `config.py`, `database.py`, `models.py`, `routes.py`, `data_management.py` e `backend/seed_database.py`.
 - Frontend: `frontend/src/App.jsx`, `api.js`, `pages/`, `hooks/` e `frontend/vite.config.js`.
 - Configuração/dependências: `.env.example`, `backend/requirements.txt`, `frontend/package.json`, `frontend/package-lock.json` e `.github/workflows/ci.yml`.
-- Documentação já existente e templates de referência listados no inventário.
+- Documentação técnica existente listada no inventário.
 - Validações: links locais do Markdown, presença das seções 1–48 e conferência de `git diff --check`.
 
 ## Pendências
 
 - Definir responsável/contato, licença, política de contribuição e estratégia de releases.
 - Decidir se a documentação complementar deve ser traduzida integralmente para português.
-- Revisar as permissões de API e controles de segurança antes de qualquer uso além da demonstração local; isso não foi alterado nem constitui auditoria de segurança.
+- Validar com os responsáveis de negócio se a matriz de acesso operacional implementada corresponde à política da organização.
 - Reexecutar a revisão deste inventário quando a API, os modelos ou os processos de operação mudarem.

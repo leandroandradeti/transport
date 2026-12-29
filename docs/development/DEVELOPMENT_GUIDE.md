@@ -22,17 +22,17 @@ if (-not (Test-Path .\.env)) {
 
 Edit the private `.env` file to set `ADMIN_USERNAME` and `ADMIN_PASSWORD`. Do not commit `.env`.
 
-The seed is for a new, empty demo database. It creates 541 synthetic collaborators and supporting data, and refuses to overwrite an existing SQLite database:
+The seed is for a new, empty development database. It creates 541 synthetic collaborators and supporting data, refuses to overwrite an existing SQLite database, and refuses to run when `APP_ENV=production`:
 
 ```powershell
-if (-not (Test-Path .\backend\transport_demo.db)) {
-    python .\backend\seed_demo_database.py
+if (-not (Test-Path .\backend\transport.db)) {
+    python .\backend\seed_database.py
 }
 ```
 
 Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in the private `.env` before seeding; the script has no built-in administrator password.
 
-Do not run the seed against an existing demo database; it intentionally stops rather than replacing it.
+Do not run the seed against an existing application database; it intentionally stops rather than replacing it.
 
 ## Start the application
 
@@ -60,11 +60,12 @@ Both development entry points bind to `0.0.0.0`; this makes them reachable throu
 
 | Variable | Default / behavior | Used by |
 | --- | --- | --- |
-| `DATABASE_URL` | SQLite file at `backend/transport_demo.db` | `backend/app/database.py` |
+| `DATABASE_URL` | SQLite file at `backend/transport.db` | `backend/app/database.py` |
 | `AUTO_CREATE_SCHEMA` | Defaults to enabled for SQLite; creates tables and runs SQLite startup migrations | `backend/app/main.py` |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated allowlist; a development allowlist is used when unset | `backend/app/main.py` |
-| `ADMIN_USERNAME` | Used to create or synchronize the demo administrator when paired with a password | `backend/app/auth.py` |
+| `ADMIN_USERNAME` | Used to create or synchronize the seed administrator when paired with a password | `backend/app/auth.py` |
 | `ADMIN_PASSWORD` | Used to create or synchronize the administrator; never place the value in documentation | `backend/app/auth.py` |
+| `AUTH_TOKEN_SECRET` | Private token-signing key, at least 32 bytes; required when `APP_ENV=production` | `backend/app/auth.py` |
 | `PORT` | `8073` | `backend/run.py` |
 | `VITE_API_BASE_URL` | `/api` | `frontend/src/api.js`; build-time frontend setting |
 
@@ -76,7 +77,7 @@ The database module normalizes PostgreSQL URLs and the PostgreSQL driver is inst
 
 | Path | Responsibility |
 | --- | --- |
-| `frontend/src/pages/` | Dashboard and operational screens |
+| `frontend/src/pages/` | Indicators panel and operational screens |
 | `frontend/src/components/` | Shared layout, forms, tables, and map components |
 | `frontend/src/api.js` | Authenticated API client and request helpers |
 | `backend/app/main.py` | FastAPI application, startup, CORS, and routers |
@@ -85,7 +86,7 @@ The database module normalizes PostgreSQL URLs and the PostgreSQL driver is inst
 | `backend/app/data_management.py` | Spreadsheet import/export and database backup/restore |
 | `backend/app/models.py` / `schemas.py` | SQLAlchemy models and Pydantic request/response schemas |
 | `backend/app/database.py` | SQLAlchemy engine and session setup |
-| `backend/seed_demo_database.py` | Synthetic demo database creation |
+| `backend/seed_database.py` | Synthetic development database creation |
 
 ## Build and smoke checks
 

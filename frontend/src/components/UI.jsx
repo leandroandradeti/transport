@@ -1,7 +1,46 @@
 import { X, Plus, Pencil, Trash2, Inbox } from 'lucide-react';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useId, useRef } from 'react';
 
 export function Modal({ open, onClose, title, children, size = 'lg' }) {
+  const titleId = useId();
+  const dialogRef = useRef(null);
+  const closeButtonRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const previousFocus = document.activeElement;
+    closeButtonRef.current?.focus();
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const focusable = dialogRef.current?.querySelectorAll(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, [open]);
+
   if (!open) return null;
   const sizeClass = {
     sm: 'max-w-md',
@@ -12,10 +51,16 @@ export function Modal({ open, onClose, title, children, size = 'lg' }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className={`bg-white rounded-lg shadow-xl w-full ${sizeClass} max-h-[90vh] overflow-y-auto`}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={`bg-white rounded-lg shadow-xl w-full ${sizeClass} max-h-[90vh] overflow-y-auto`}
+      >
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-          <h3 className="font-semibold text-gray-900">{title}</h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+          <h3 id={titleId} className="font-semibold text-gray-900">{title}</h3>
+          <button ref={closeButtonRef} type="button" aria-label={`Fechar ${title}`} onClick={onClose} className="text-gray-400 hover:text-gray-600">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -25,19 +70,21 @@ export function Modal({ open, onClose, title, children, size = 'lg' }) {
   );
 }
 
-export function FormField({ label, children }) {
+export function FormField({ label, id, children }) {
   return (
     <div className="mb-3">
-      <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+      <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
       {children}
     </div>
   );
 }
 
 export function FormInput({ label, value, onChange, type = 'text', placeholder, required, disabled = false }) {
+  const id = useId();
   return (
-    <FormField label={label}>
+    <FormField label={label} id={id}>
       <input
+        id={id}
         type={type}
         value={value || ''}
         onChange={(e) => onChange(e.target.value)}
@@ -51,9 +98,11 @@ export function FormInput({ label, value, onChange, type = 'text', placeholder, 
 }
 
 export function FormSelect({ label, value, onChange, options }) {
+  const id = useId();
   return (
-    <FormField label={label}>
+    <FormField label={label} id={id}>
       <select
+        id={id}
         value={value || ''}
         onChange={(e) => onChange(e.target.value)}
         className="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -69,19 +118,31 @@ export function FormSelect({ label, value, onChange, options }) {
 export function FormSelectWithAdd({ label, value, onChange, options, onAdd, addPlaceholder = 'Novo valor...' }) {
   const [adding, setAdding] = useState(false);
   const [newVal, setNewVal] = useState('');
+  const [addError, setAddError] = useState('');
+  const selectId = useId();
+  const inputId = useId();
 
   const handleAdd = async () => {
     const trimmed = newVal.trim();
-    if (!trimmed) return;
-    await onAdd(trimmed);
-    setNewVal('');
-    setAdding(false);
+    if (!trimmed) {
+      setAddError('Informe um valor antes de adicionar.');
+      return;
+    }
+    setAddError('');
+    try {
+      await onAdd(trimmed);
+      setNewVal('');
+      setAdding(false);
+    } catch (error) {
+      setAddError(error.message || `Não foi possível adicionar ${label.toLocaleLowerCase('pt-BR')}.`);
+    }
   };
 
   return (
-    <FormField label={label}>
+    <FormField label={label} id={selectId}>
       <div className="flex gap-1">
         <select
+          id={selectId}
           value={value || ''}
           onChange={(e) => onChange(e.target.value)}
           className="flex-1 border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -92,7 +153,11 @@ export function FormSelectWithAdd({ label, value, onChange, options, onAdd, addP
         </select>
         <button
           type="button"
-          onClick={() => setAdding(!adding)}
+          aria-label={`Adicionar ${label.toLocaleLowerCase('pt-BR')}`}
+          onClick={() => {
+            setAdding((current) => !current);
+            setAddError('');
+          }}
           className="px-2 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
           title={`Adicionar ${label}`}
         >
@@ -102,11 +167,18 @@ export function FormSelectWithAdd({ label, value, onChange, options, onAdd, addP
       {adding && (
         <div className="flex gap-1 mt-1">
           <input
+            id={inputId}
             type="text"
             value={newVal}
             onChange={(e) => setNewVal(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleAdd();
+              }
+            }}
             placeholder={addPlaceholder}
+            aria-label={`Novo valor para ${label.toLocaleLowerCase('pt-BR')}`}
             className="flex-1 border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
             autoFocus
           />
@@ -119,6 +191,7 @@ export function FormSelectWithAdd({ label, value, onChange, options, onAdd, addP
           </button>
           <button
             type="button"
+            aria-label="Cancelar inclusão"
             onClick={() => { setAdding(false); setNewVal(''); }}
             className="px-2 py-1.5 text-gray-500 border border-gray-300 rounded-md hover:bg-gray-50"
           >
@@ -126,6 +199,7 @@ export function FormSelectWithAdd({ label, value, onChange, options, onAdd, addP
           </button>
         </div>
       )}
+      {addError && <p role="alert" className="mt-1 text-sm text-red-700">{addError}</p>}
     </FormField>
   );
 }
@@ -133,6 +207,7 @@ export function FormSelectWithAdd({ label, value, onChange, options, onAdd, addP
 export function AddButton({ onClick, label = 'Novo' }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition-colors"
     >
@@ -145,12 +220,12 @@ export function ActionButtons({ onEdit, onDelete }) {
   return (
     <div className="flex gap-1">
       {onEdit && (
-        <button onClick={onEdit} className="p-1 text-blue-600 hover:bg-blue-50 rounded" title="Editar">
+        <button type="button" onClick={onEdit} className="p-1 text-blue-600 hover:bg-blue-50 rounded" title="Editar" aria-label="Editar registro">
           <Pencil className="w-4 h-4" />
         </button>
       )}
       {onDelete && (
-        <button onClick={onDelete} className="p-1 text-red-600 hover:bg-red-50 rounded" title="Excluir">
+        <button type="button" onClick={onDelete} className="p-1 text-red-600 hover:bg-red-50 rounded" title="Excluir" aria-label="Excluir registro">
           <Trash2 className="w-4 h-4" />
         </button>
       )}
@@ -357,10 +432,12 @@ export function PageHeader({ title, subtitle, children }) {
 }
 
 export function FilterSelect({ label, value, onChange, options }) {
+  const id = useId();
   return (
     <div className="flex items-center gap-2">
-      <label className="text-sm text-gray-600">{label}:</label>
+      <label htmlFor={id} className="text-sm text-gray-600">{label}:</label>
       <select
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="text-sm border border-gray-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -378,6 +455,7 @@ export function FilterSelect({ label, value, onChange, options }) {
 export function FormSelectColaborador({ label, value, onChange, colaboradores = [], isLoading = false, loadOptions }) {
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
+  const id = useId();
 
   const filtered = useMemo(() => {
     if (!search.trim()) return colaboradores;
@@ -416,10 +494,13 @@ export function FormSelectColaborador({ label, value, onChange, colaboradores = 
   };
 
   return (
-    <FormField label={label}>
+    <FormField label={label} id={id}>
       <div className="relative">
         <button
+          id={id}
           type="button"
+          aria-expanded={open}
+          aria-haspopup="listbox"
           onClick={toggleOpen}
           className="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white hover:bg-gray-50 transition-colors"
         >
@@ -432,6 +513,7 @@ export function FormSelectColaborador({ label, value, onChange, colaboradores = 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por matrícula ou nome..."
+              aria-label={`Buscar ${label.toLocaleLowerCase('pt-BR')}`}
               className="w-full border-b border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               autoFocus
             />
